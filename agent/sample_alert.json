@@ -1,0 +1,16 @@
+{
+  "alert_id": "11111111-2222-3333-4444-555555555555",
+  "timestamp": "2026-12-10T08:15:00Z",
+  "source": "wazuh",
+  "rule_id": "100201",
+  "rule_name": "PowerShell encoded command",
+  "severity": "high",
+  "mitre_technique": "T1059.001",
+  "host": {"name": "win-victim-01", "ip": "10.10.0.21"},
+  "user": "labuser",
+  "process": {"name": "powershell.exe", "cmdline": "powershell.exe -enc SQBFAFgA...", "parent": "cmd.exe"},
+  "network": {"src_ip": null, "dst_ip": null},
+  "file_hash": null,
+  "count": 1,
+  "raw": {}
+}
