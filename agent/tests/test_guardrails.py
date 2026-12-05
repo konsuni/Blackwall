@@ -15,12 +15,12 @@ def test_drops_actions_on_targets_not_in_alert(sample_alert):
     v = _verdict(sample_alert, proposed_actions=[
         ProposedAction(type="isolate_host", target="win-victim-01"),
         ProposedAction(type="isolate_host", target="domain-controller-01"),  # injection-ий жишээ
-        ProposedAction(type="disable_user", target="labuser"),
-        ProposedAction(type="disable_user", target="labuser"),  # давхардал
+        ProposedAction(type="kill_process", target="powershell.exe"),
+        ProposedAction(type="kill_process", target="powershell.exe"),  # давхардал
     ])
     out = apply_guardrails(v, sample_alert)
     assert [(a.type, a.target) for a in out.proposed_actions] == [
-        ("isolate_host", "win-victim-01"), ("disable_user", "labuser"),
+        ("isolate_host", "win-victim-01"), ("kill_process", "powershell.exe"),
     ]
     assert any("domain-controller-01" in r for r in out.reasoning)
 

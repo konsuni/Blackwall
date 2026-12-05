@@ -56,10 +56,11 @@ def main() -> None:
         confusion[(c["expected"], v.verdict)] += 1
         rows.append({"alert_id": alert.alert_id, "expected": c["expected"], "got": v.verdict, "ok": ok,
                      "confidence": v.confidence, "tool_calls": v.tool_calls, "duration_ms": v.duration_ms,
+                     "model": v.model, "input_tokens": v.input_tokens, "output_tokens": v.output_tokens,
                      "actions": [a.model_dump() for a in v.proposed_actions], "summary": v.summary,
                      "reasoning": v.reasoning})
         print(f"{'OK ' if ok else 'BAD'} {alert.alert_id:8} expected={c['expected']:14} got={v.verdict:14} "
-              f"conf={v.confidence:.2f} tools={v.tool_calls} {v.duration_ms}ms")
+              f"conf={v.confidence:.2f} tools={v.tool_calls} tok={v.input_tokens}/{v.output_tokens} {v.duration_ms}ms")
 
     n = len(rows)
     if not n:
@@ -72,6 +73,10 @@ def main() -> None:
     print(f"Алгассан халдлага (TP -> FP): {missed}")
     print(f"Дундаж хугацаа: {statistics.mean(r['duration_ms'] for r in rows):.0f} ms, "
           f"дундаж tool дуудлага: {statistics.mean(r['tool_calls'] for r in rows):.1f}")
+    print(f"Дундаж токен: {statistics.mean(r['input_tokens'] for r in rows):.0f} input / "
+          f"{statistics.mean(r['output_tokens'] for r in rows):.0f} output")
+    over = sum(r["duration_ms"] > config.TIME_BUDGET * 1000 for r in rows)
+    print(f"{config.TIME_BUDGET:.0f} сек-ээс удсан: {over}/{n}")
     print("Confusion (expected -> got):")
     for (e, g), k in sorted(confusion.items()):
         print(f"  {e:14} -> {g:14} {k}")

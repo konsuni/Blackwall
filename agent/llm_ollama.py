@@ -52,7 +52,7 @@ def _chat(http: httpx.Client, messages: list[dict[str, Any]], *, tools: bool, sc
         "messages": messages,
         "stream": False,
         "options": {
-            "temperature": 0.1,
+            "temperature": 0,  # багшийн шаардлага: санамсаргүй байдлыг хаах
             "num_ctx": config.OLLAMA_NUM_CTX,
             "num_predict": config.OLLAMA_NUM_PREDICT,  # эцэслэлгүй давталтаас хамгаална
             "repeat_penalty": 1.15,
@@ -70,16 +70,29 @@ def _chat(http: httpx.Client, messages: list[dict[str, Any]], *, tools: bool, sc
 
 def run_agent_ollama(alert: Alert, http: httpx.Client | None = None) -> Verdict:
     # Дугуй import-оос зайлсхийхийн тулд энд import хийнэ.
-    from agent import SYSTEM_PROMPT, VERDICT_OUTPUT_SCHEMA, _LLMVerdict, build_user_prompt, finalize_verdict
+    from agent import (
+        SYSTEM_PROMPT, TOOL_LIMIT_RESULT, VERDICT_OUTPUT_SCHEMA, _LLMVerdict,
+        budget_exhausted, build_user_prompt, finalize_verdict, log_triage,
+    )
 
     start = time.time()
     tool_calls = 0
+    tokens = {"in": 0, "out": 0}
     own_client = http is None
     http = http or httpx.Client(timeout=config.OLLAMA_TIMEOUT)
+
+    def chat(*args: Any, **kwargs: Any) -> dict:
+        data = _chat(http, *args, **kwargs)
+        tokens["in"] += data.get("prompt_eval_count", 0) or 0
+        tokens["out"] += data.get("eval_count", 0) or 0
+        return data
 
     def done(v: Verdict) -> Verdict:
         v.tool_calls = tool_calls
         v.duration_ms = int((time.time() - start) * 1000)
+        v.model = config.OLLAMA_MODEL
+        v.input_tokens, v.output_tokens = tokens["in"], tokens["out"]
+        log_triage(v)
         return v
 
     messages: list[dict[str, Any]] = [
@@ -89,12 +102,18 @@ def run_agent_ollama(alert: Alert, http: httpx.Client | None = None) -> Verdict:
 
     try:
         for _turn in range(config.MAX_TURNS):
-            msg = _chat(http, messages, tools=True)["message"]
+            if budget_exhausted(tool_calls, start):
+                break  # tool/хугацааны хязгаарт хүрсэн — шууд эцсийн дүгнэлт рүү
+            msg = chat(messages, tools=True)["message"]
             messages.append(msg)
             calls = msg.get("tool_calls") or []
             if not calls:
                 break
             for call in calls:
+                if tool_calls >= config.MAX_TOOL_CALLS:
+                    messages.append({"role": "tool", "tool_name": call.get("function", {}).get("name", ""),
+                                     "content": TOOL_LIMIT_RESULT})
+                    continue
                 fn = call.get("function", {})
                 name = fn.get("name", "")
                 args = fn.get("arguments") or {}
@@ -116,7 +135,7 @@ def run_agent_ollama(alert: Alert, http: httpx.Client | None = None) -> Verdict:
         messages.append({"role": "user", "content": FINAL_INSTRUCTION})
         # Хариу тасарсан/буруу JSON бол нэг удаа дахин оролдоно.
         for attempt in range(2):
-            final = _chat(http, messages, tools=False, schema=VERDICT_OUTPUT_SCHEMA)["message"]["content"]
+            final = chat(messages, tools=False, schema=VERDICT_OUTPUT_SCHEMA)["message"]["content"]
             try:
                 llm = _LLMVerdict.model_validate(json.loads(final))
                 return done(finalize_verdict(llm, alert))
