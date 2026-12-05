@@ -14,12 +14,13 @@ Provider солиход зөвхөн `.env` өөрчилнө, код өөрчл�
 | `main.py` | FastAPI: `POST /triage`, `GET /health`. `AGENT_MODE`-оор llm/stub сонгоно |
 | `agent.py` | Claude tool-use loop, structured output, алдааны fallback, provider сонголт |
 | `llm_ollama.py` | Ollama (локал LLM) дээрх ижил loop |
-| `tools.py` | Агентын хэрэгслүүд (зөвхөн уншдаг): командын мөр задлах, IP/hash intel, MITRE, холбоотой alert |
+| `tools.py` | Агентын хэрэгслүүд (зөвхөн уншдаг): `ip_reputation`, `hash_lookup`, `host_timeline`, `analyze_command_line`, `get_mitre_technique` |
+| `intel.py` | AbuseIPDB, VirusTotal, Wazuh Indexer холболт + cache (давхардсан хүсэлт явуулахгүй) |
 | `guardrails.py` | LLM-ийн дүгнэлтийг кодоор шалгах давхарга |
 | `schemas.py` | Alert / Verdict схем (багийн гэрээ — өөрчилбөл бүгдэд мэдэгдэнэ) |
 | `config.py` | Тохиргоо (env / `.env`) |
 | `tests/` | pytest — API дуудахгүй (fake client) |
-| `eval/` | Шошготой 12 alert + үнэлгээний скрипт (API дуудна) |
+| `eval/` | Шошготой alert-ууд, `run_eval.py` (метрик + baseline харьцуулалт), `baseline.py`, `metrics.py` |
 
 ## Ажиллуулах
 
@@ -41,7 +42,8 @@ uvicorn main:app --reload
 ```bash
 python -m pytest -q tests              # үнэгүй, API дуудахгүй
 curl -X POST http://localhost:8000/triage -H "Content-Type: application/json" -d @sample_alert.json
-python eval/run_eval.py                # Claude API дуудна (мөнгө зарна)
+python eval/run_eval.py --runs 3       # бүх метрик + baseline, eval/results.md тайлан
+python eval/baseline.py                # зөвхөн baseline (rule level >= 10)
 ```
 
 ## Агент хэрхэн ажилладаг
@@ -67,5 +69,7 @@ python eval/run_eval.py                # Claude API дуудна (мөнгө з�
 
 ## Дараагийн алхам (бусад гишүүдтэй)
 
-- `tools.py` дахь **mock** өгөгдлийг (`_IP_INTEL`, `_HASH_INTEL`, `RECENT_ALERTS`) жинхэнэ эх сурвалжаар солих: VirusTotal/AbuseIPDB, Гишүүн 2-ын Wazuh/Elastic.
-- `eval/cases.json`-д лабын жинхэнэ alert-уудыг нэмэх.
+- VirusTotal/AbuseIPDB key-г `.env`-д нэмэх → `ip_reputation`, `hash_lookup` жинхэнэ API ашиглана.
+- `WAZUH_INDEXER_URL`-ийг лабын Wazuh-аар тохируулах → `host_timeline` (Гишүүн 1, 2).
+- Cache-ийг Supabase `intel_cache` хүснэгт рүү шилжүүлэх (Гишүүн 4): `intel.set_cache(...)`.
+- `eval/cases.json`-д лабын 60–100 жинхэнэ alert, `raw.rule.level`-тэй (Гишүүн 1, 2).

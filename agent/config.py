@@ -4,6 +4,7 @@ API key-г кодонд хэзээ ч бичихгүй.
 """
 
 import os
+from pathlib import Path
 
 try:  # .env файл байвал ачаална (заавал биш)
     from dotenv import load_dotenv
@@ -58,6 +59,20 @@ MAX_TOKENS = int(os.getenv("AGENT_MAX_TOKENS", "16000"))
 # Хязгаарт хүрвэл агент шинэ tool дуудахаа больж шууд эцсийн дүгнэлтээ гаргана.
 MAX_TOOL_CALLS = int(os.getenv("AGENT_MAX_TOOL_CALLS", "6"))
 TIME_BUDGET = float(os.getenv("AGENT_TIME_BUDGET", "60"))
+
+# --- Threat intel / Wazuh ---
+# auto: key байгаа эх сурвалжид жинхэнэ API, бусдад mock. mock: үргэлж mock (eval-ийн зохиомол IP-д).
+INTEL_MODE = os.getenv("AGENT_INTEL_MODE", "auto").strip().lower()
+ABUSEIPDB_API_KEY = os.getenv("ABUSEIPDB_API_KEY", "")
+VT_API_KEY = os.getenv("VT_API_KEY", "")
+INTEL_TIMEOUT = float(os.getenv("INTEL_TIMEOUT", "10"))
+INTEL_CACHE_PATH = os.getenv("INTEL_CACHE_PATH", str(Path(__file__).parent / ".cache" / "intel_cache.sqlite"))
+INTEL_CACHE_TTL_HOURS = float(os.getenv("INTEL_CACHE_TTL_HOURS", "24"))
+WAZUH_INDEXER_URL = os.getenv("WAZUH_INDEXER_URL", "")  # жишээ: https://192.168.56.10:9200
+WAZUH_INDEXER_USER = os.getenv("WAZUH_INDEXER_USER", "admin")
+WAZUH_INDEXER_PASSWORD = os.getenv("WAZUH_INDEXER_PASSWORD", "")
+# Лабын Wazuh өөрөө гарын үсэг зурсан сертификаттай бол false болгоно.
+WAZUH_INDEXER_VERIFY_TLS = _bool("WAZUH_INDEXER_VERIFY_TLS", True)
 
 # Агентын loop-ийн хязгаар (нэг alert дээр хэдэн удаа LLM дуудах вэ).
 MAX_TURNS = int(os.getenv("AGENT_MAX_TURNS", "8"))

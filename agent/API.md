@@ -129,13 +129,17 @@ uvicorn main:app --host 0.0.0.0 --port 8000
 - **Timeout:** `/triage` руу хүсэлт явуулахдаа client талын timeout-ийг **≥ 5 минут** болгоорой.
 - **Олон alert:** Ollama нэг удаад нэг alert боловсруулна. Олон alert ирэх бол дараалал (queue) ашиглах эсвэл `severity`-ээр шүүх нь зүйтэй.
 - **Схем өөрчлөх:** `schemas.py` бол багийн гэрээ. Өөрчлөх бол бүх гишүүнд урьдчилан мэдэгдэнэ.
-- **Threat intel:** одоогоор IP/hash-ийн мэдээлэл **жишээ (mock)** өгөгдөл ([tools.py](tools.py)). Жинхэнэ эх сурвалжтай холбох ажил үлдсэн.
+- **Threat intel:** `ip_reputation` → AbuseIPDB, `hash_lookup` → VirusTotal, `host_timeline` → Wazuh Indexer. Key/хаяг `.env`-д байхгүй бол mock өгөгдөл ашиглана. Шалгасан IP/hash 24 цаг cache-д хадгалагдах тул давхардсан хүсэлт явахгүй ([intel.py](intel.py)).
+- **Гишүүн 4 (Supabase cache):** одоо cache локал SQLite файлд байна. `intel_cache` хүснэгт бэлэн болоход `get(kind, key)` / `set(kind, key, value)` хоёр функцтэй класс бичээд `intel.set_cache(...)`-аар солино. Өөр код өөрчлөгдөхгүй.
+- **Гишүүн 2 (baseline):** «rule level ≥ 10» baseline-д Wazuh-ийн rule level хэрэгтэй. Normalizer-тээ `raw.rule.level`-ийг үлдээгээрэй.
 
 ---
 
 ## 7. Чанар
 
-Шошготой 12 alert дээрх үнэлгээ (`python eval/run_eval.py`, Ollama `qwen2.5:7b`):
+`python eval/run_eval.py --runs 3` нь confusion matrix, true_positive-ийн Precision/Recall, needs_human хувь, тогтвортой байдал, хугацаа, токен болон baseline-тэй харьцуулалтыг гаргаж `eval/results.md` тайлан бичнэ.
+
+Зохиомол 12 alert дээрх сүүлийн үр дүн (Ollama `qwen2.5:7b`):
 
 - Яг зөв: **10/12 (83%)**
 - Жинхэнэ халдлагыг "аюулгүй" гэж хаасан: **0**

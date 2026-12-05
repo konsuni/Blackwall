@@ -3,9 +3,12 @@
 Агент эдгээрийг дуудаж alert-ийн талаар нэмэлт мэдээлэл цуглуулна.
 Бүх хэрэгсэл зөвхөн УНШДАГ — систем дээр юу ч өөрчлөхгүй, команд ажиллуулахгүй.
 
-Анхаар: IP/hash-ийн мэдээллийн сан одоогоор MOCK (жишээ өгөгдөл).
-Жинхэнэ эх сурвалж (VirusTotal, AbuseIPDB, Wazuh/Elastic) бэлэн болохоор
-`_IP_INTEL`, `_HASH_INTEL`, `RECENT_ALERTS`-ийг солино.
+Багийн гэрээгээр гурван үндсэн хэрэгсэл:
+  ip_reputation  -> AbuseIPDB      (ABUSEIPDB_API_KEY байвал)
+  hash_lookup    -> VirusTotal     (VT_API_KEY байвал)
+  host_timeline  -> Wazuh Indexer  (WAZUH_INDEXER_URL байвал)
+Key/хаяг байхгүй эсвэл AGENT_INTEL_MODE=mock үед доорх MOCK өгөгдлийг ашиглана
+(eval/cases.json-ийн зохиомол IP-ууд үүн дээр тулгуурладаг).
 """
 
 from __future__ import annotations
@@ -18,6 +21,8 @@ import re
 from collections import deque
 from typing import Any, Callable
 
+import config
+import intel
 from schemas import Alert
 
 # ---------------------------------------------------------------------------
@@ -146,31 +151,42 @@ def analyze_command_line(cmdline: str) -> dict[str, Any]:
     return result
 
 
-def lookup_ip_reputation(ip: str) -> dict[str, Any]:
-    """IP хаягийн нэр хүнд (threat intel)."""
+def _live(key: str) -> bool:
+    return config.INTEL_MODE != "mock" and bool(key)
+
+
+def ip_reputation(ip: str) -> dict[str, Any]:
+    """IP хаягийн нэр хүнд (AbuseIPDB эсвэл mock)."""
     try:
         addr = ipaddress.ip_address(ip.strip())
     except ValueError:
         return {"ip": ip, "error": "IP хаяг буруу форматтай"}
 
-    # Intel-ийг эхэлж шалгана: Python нь зарим тусгай хүрээг (TEST-NET г.м.) is_private гэж үздэг.
-    intel = _IP_INTEL.get(str(addr))
-    if intel:
-        return {"ip": ip, **intel, "source": "mock-threat-intel"}
+    if _live(config.ABUSEIPDB_API_KEY):
+        if addr.is_private or addr.is_loopback or addr.is_link_local:
+            return {"ip": ip, "reputation": "internal", "note": "Дотоод сүлжээний хаяг — гадны threat intel хамаарахгүй."}
+        return intel.abuseipdb_check(str(addr))
+
+    # Mock: intel-ийг эхэлж шалгана, учир нь Python TEST-NET хаягийг is_private гэж үздэг.
+    mock = _IP_INTEL.get(str(addr))
+    if mock:
+        return {"ip": ip, **mock, "source": "mock-threat-intel"}
 
     if addr.is_private or addr.is_loopback or addr.is_link_local:
         return {"ip": ip, "reputation": "internal", "note": "Дотоод сүлжээний хаяг — гадны threat intel хамаарахгүй."}
     return {"ip": ip, "reputation": "unknown", "note": "Мэдээллийн санд олдсонгүй.", "source": "mock-threat-intel"}
 
 
-def lookup_file_hash(file_hash: str) -> dict[str, Any]:
-    """Файлын hash-ийг malware мэдээллийн сантай тулгана."""
+def hash_lookup(file_hash: str) -> dict[str, Any]:
+    """Файлын hash-ийг malware мэдээллийн сантай тулгана (VirusTotal эсвэл mock)."""
     h = file_hash.strip().lower()
     if not re.fullmatch(r"[0-9a-f]{32}|[0-9a-f]{40}|[0-9a-f]{64}", h):
         return {"hash": file_hash, "error": "MD5/SHA1/SHA256 hash биш байна"}
-    intel = _HASH_INTEL.get(h)
-    if intel:
-        return {"hash": h, **intel, "source": "mock-hash-intel"}
+    if _live(config.VT_API_KEY):
+        return intel.virustotal_lookup(h)
+    mock = _HASH_INTEL.get(h)
+    if mock:
+        return {"hash": h, **mock, "source": "mock-hash-intel"}
     return {"hash": h, "verdict": "unknown", "note": "Мэдээллийн санд олдсонгүй.", "source": "mock-hash-intel"}
 
 
@@ -183,11 +199,14 @@ def get_mitre_technique(technique_id: str) -> dict[str, Any]:
     return {"id": tid, "error": "Энэ техник локал хүснэгтэд алга."}
 
 
-def get_related_alerts(current_alert_id: str, host: str | None = None, user: str | None = None,
-                       limit: int = 10) -> dict[str, Any]:
-    """Ижил host эсвэл user дээр сүүлд ирсэн бусад alert-ууд."""
+def host_timeline(alert: Alert, host: str | None = None, user: str | None = None,
+                  limit: int = 10) -> dict[str, Any]:
+    """Ижил host (эсвэл user) дээр сүүлд гарсан бусад alert-ууд (Wazuh Indexer эсвэл санах ой)."""
     if not host and not user:
         return {"error": "host эсвэл user-ийн аль нэгийг өгнө үү."}
+    if host and _live(config.WAZUH_INDEXER_URL):
+        return intel.wazuh_host_timeline(host, alert.timestamp, limit=limit)
+    current_alert_id = alert.alert_id
     limit = max(1, min(limit, 25))
     matches = []
     for a in reversed(RECENT_ALERTS):
@@ -206,7 +225,7 @@ def get_related_alerts(current_alert_id: str, host: str | None = None, user: str
             })
             if len(matches) >= limit:
                 break
-    return {"related_count": len(matches), "alerts": matches}
+    return {"related_count": len(matches), "alerts": matches, "source": "local-memory"}
 
 
 # ---------------------------------------------------------------------------
@@ -231,8 +250,11 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
         },
     },
     {
-        "name": "lookup_ip_reputation",
-        "description": "Look up threat-intel reputation of an IP address (malicious/suspicious/benign/internal/unknown).",
+        "name": "ip_reputation",
+        "description": (
+            "Look up the reputation of an external IP address in threat intelligence (AbuseIPDB). "
+            "Returns malicious/suspicious/benign/internal/unknown. 'unknown' means no data, not safe."
+        ),
         "strict": True,
         "input_schema": {
             "type": "object",
@@ -242,8 +264,8 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
         },
     },
     {
-        "name": "lookup_file_hash",
-        "description": "Look up an MD5/SHA1/SHA256 file hash in the malware intelligence database.",
+        "name": "hash_lookup",
+        "description": "Look up an MD5/SHA1/SHA256 file hash in VirusTotal (malicious/suspicious/benign/unknown).",
         "strict": True,
         "input_schema": {
             "type": "object",
@@ -264,10 +286,10 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
         },
     },
     {
-        "name": "get_related_alerts",
+        "name": "host_timeline",
         "description": (
-            "List other recent alerts on the same host and/or for the same user, to spot attack chains "
-            "(e.g. brute force followed by a successful login, then lateral movement)."
+            "List other alerts from the last 24 hours on the same host (or for the same user), to spot "
+            "attack chains (e.g. brute force followed by a successful login, then lateral movement)."
         ),
         "strict": True,
         "input_schema": {
@@ -287,10 +309,10 @@ def execute_tool(name: str, tool_input: dict[str, Any], alert: Alert) -> tuple[s
     """Хэрэгслийг ажиллуулж (үр дүнгийн JSON, is_error) буцаана. Алдааг exception болгохгүй."""
     handlers: dict[str, Callable[..., dict[str, Any]]] = {
         "analyze_command_line": lambda i: analyze_command_line(i["cmdline"]),
-        "lookup_ip_reputation": lambda i: lookup_ip_reputation(i["ip"]),
-        "lookup_file_hash": lambda i: lookup_file_hash(i["file_hash"]),
+        "ip_reputation": lambda i: ip_reputation(i["ip"]),
+        "hash_lookup": lambda i: hash_lookup(i["file_hash"]),
         "get_mitre_technique": lambda i: get_mitre_technique(i["technique_id"]),
-        "get_related_alerts": lambda i: get_related_alerts(alert.alert_id, i.get("host"), i.get("user")),
+        "host_timeline": lambda i: host_timeline(alert, i.get("host"), i.get("user")),
     }
     handler = handlers.get(name)
     if handler is None:
