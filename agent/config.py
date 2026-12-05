@@ -54,6 +54,11 @@ def active_model() -> str:
 EFFORT = os.getenv("AGENT_EFFORT", "medium")
 MAX_TOKENS = int(os.getenv("AGENT_MAX_TOKENS", "16000"))
 
+# Нэг alert-д зөвшөөрөх tool дуудлагын дээд тоо, хугацааны төсөв (секунд).
+# Хязгаарт хүрвэл агент шинэ tool дуудахаа больж шууд эцсийн дүгнэлтээ гаргана.
+MAX_TOOL_CALLS = int(os.getenv("AGENT_MAX_TOOL_CALLS", "6"))
+TIME_BUDGET = float(os.getenv("AGENT_TIME_BUDGET", "60"))
+
 # Агентын loop-ийн хязгаар (нэг alert дээр хэдэн удаа LLM дуудах вэ).
 MAX_TURNS = int(os.getenv("AGENT_MAX_TURNS", "8"))
 # Нэг LLM дуудлагын timeout (секунд).

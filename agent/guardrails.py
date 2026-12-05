@@ -23,7 +23,6 @@ def allowed_targets(alert: Alert) -> dict[str, set[str]]:
         "block_ip": clean(alert.network.src_ip, alert.network.dst_ip),
         "isolate_host": clean(alert.host.name, alert.host.ip),
         "kill_process": clean(alert.process.name),
-        "disable_user": clean(alert.user),
     }
 
 

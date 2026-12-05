@@ -46,8 +46,8 @@ python eval/run_eval.py                # Claude API дуудна (мөнгө з�
 
 ## Агент хэрхэн ажилладаг
 
-1. Alert-ийг `<alert_data>` дотор **итгэлгүй өгөгдөл** гэж Claude-д өгнө (prompt injection-оос хамгаалах).
-2. Claude хэрэгсэл дуудна → `tools.py` ажиллуулна → үр дүнг буцаана → давтана (`AGENT_MAX_TURNS` хүртэл).
+1. Alert-ийг `<alert_log>` дотор **итгэлгүй өгөгдөл** гэж Claude-д өгнө (prompt injection-оос хамгаалах).
+2. Claude хэрэгсэл дуудна → `tools.py` ажиллуулна → үр дүнг буцаана → давтана. Нэг alert-д дээд тал нь 6 tool дуудлага, 60 секунд (`AGENT_MAX_TOOL_CALLS`, `AGENT_TIME_BUDGET`). Хязгаарт хүрвэл шууд эцсийн дүгнэлт гаргана.
 3. Эцсийн хариу JSON schema-д таарна (structured output).
 4. `guardrails.py`:
    - үйлдлийн target нь alert-д байгаа объект байх ёстой (өөр host/user-ийг хасна);
@@ -56,7 +56,7 @@ python eval/run_eval.py                # Claude API дуудна (мөнгө з�
    - `critical` alert-ийг 0.85-аас бага итгэлээр хаахгүй.
 5. API алдаа, timeout, refusal, буруу JSON → `needs_human` fallback. Сервис унахгүй.
 
-Агент **зөвхөн санал болгоно**: `block_ip`, `isolate_host`, `kill_process`, `disable_user`. Гүйцэтгэх нь хүний зөвшөөрөлтэй (Гишүүн 4/5).
+Агент **зөвхөн санал болгоно**: `isolate_host`, `block_ip`, `kill_process`. Гүйцэтгэх нь хүний зөвшөөрөлтэй (Гишүүн 4/5).
 
 ## API
 

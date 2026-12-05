@@ -49,7 +49,7 @@ class Alert(BaseModel):
 # ---------- Дүгнэлтийн схем ----------
 
 # Агент зөвхөн энэ жагсаалтаас үйлдэл санал болгоно (shell команд хэзээ ч үгүй).
-ActionType = Literal["block_ip", "isolate_host", "kill_process", "disable_user"]
+ActionType = Literal["block_ip", "isolate_host", "kill_process"]
 
 
 class ProposedAction(BaseModel):
@@ -67,3 +67,7 @@ class Verdict(BaseModel):
     proposed_actions: list[ProposedAction] = Field(default_factory=list)
     tool_calls: int = 0
     duration_ms: int = 0
+    # Бүртгэлийн нэмэлт талбарууд (анхдагч утгатай тул хуучин хэрэглэгчдэд нөлөөлөхгүй).
+    model: Optional[str] = None
+    input_tokens: int = 0
+    output_tokens: int = 0
