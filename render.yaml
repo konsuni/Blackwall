@@ -1,0 +1,63 @@
+# Render Blueprint: deploys the agent and the backend as two free web services.
+# Render dashboard -> New -> Blueprint -> pick this repo. Secrets (sync: false) are asked for once.
+#
+# Free instances sleep after 15 min without traffic; the first request then takes ~1 min.
+# Open both /health URLs a few minutes before a demo.
+
+services:
+  # Member 3's triage agent
+  - type: web
+    name: blackwall-agent
+    runtime: python
+    plan: free
+    rootDir: agent
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      # Ollama can't run on Render's free tier. Until the team picks a cloud LLM the agent
+      # runs in stub mode (no AI). To use Claude: AGENT_MODE=llm, AGENT_PROVIDER=claude,
+      # set ANTHROPIC_API_KEY and a cheap model in AGENT_MODEL.
+      - key: AGENT_MODE
+        value: stub
+      - key: AGENT_PROVIDER
+        value: claude
+      - key: AGENT_MODEL
+        value: claude-haiku-5-5
+      - key: ANTHROPIC_API_KEY
+        sync: false
+
+  # Member 4's backend API
+  - type: web
+    name: blackwall-backend
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      - key: BACKEND_STORE
+        value: supabase
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
+      # The agent's public URL, e.g. https://blackwall-agent.onrender.com
+      - key: AGENT_URL
+        sync: false
+      - key: AGENT_TIMEOUT
+        value: "300"
+      - key: ABUSEIPDB_API_KEY
+        sync: false
+      - key: VIRUSTOTAL_API_KEY
+        sync: false
+      - key: DRY_RUN
+        value: "true"
+      # The Vercel dashboard URL(s), comma separated
+      - key: CORS_ORIGINS
+        value: http://localhost:3000
