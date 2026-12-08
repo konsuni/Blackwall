@@ -1,0 +1,932 @@
+[
+ {
+  "alert": {
+   "alert_id": "0f21ddb6-6cad-4a26-8d11-6ece1738f7d9",
+   "timestamp": "2026-12-08T08:00:00Z",
+   "source": "wazuh",
+   "rule_id": "100201",
+   "rule_name": "PowerShell encoded command",
+   "severity": "high",
+   "mitre_technique": "T1059.001",
+   "host": {
+    "name": "win-victim-01",
+    "ip": "10.10.0.21"
+   },
+   "user": "labuser",
+   "process": {
+    "name": "powershell.exe",
+    "cmdline": "powershell.exe -enc ...",
+    "parent": "cmd.exe"
+   },
+   "network": {
+    "src_ip": null,
+    "dst_ip": null
+   },
+   "file_hash": null,
+   "count": 5,
+   "raw": {}
+  },
+  "verdict": {
+   "alert_id": "0f21ddb6-6cad-4a26-8d11-6ece1738f7d9",
+   "verdict": "true_positive",
+   "confidence": 0.65,
+   "mitre_technique": "T1059.001",
+   "summary": "PowerShell encoded command: халдлагын шинжтэй.",
+   "reasoning": [
+    "Процесс powershell.exe-ийн эцэг процесс cmd.exe.",
+    "Host дээрх сүүлийн 10 минутын үйлдлийг шалгав.",
+    "IP/хэш-ийг VirusTotal, AbuseIPDB-ээр шалгав (mock)."
+   ],
+   "proposed_actions": [
+    {
+     "type": "isolate_host",
+     "target": "win-victim-01"
+    }
+   ],
+   "tool_calls": 3,
+   "duration_ms": 28664
+  },
+  "ground_truth": "false_positive"
+ },
+ {
+  "alert": {
+   "alert_id": "0fd630f1-f29d-0da9-953f-48f1a09f76b5",
+   "timestamp": "2026-12-08T08:07:00Z",
+   "source": "wazuh",
+   "rule_id": "100202",
+   "rule_name": "Scheduled task created",
+   "severity": "medium",
+   "mitre_technique": "T1053.005",
+   "host": {
+    "name": "win-victim-01",
+    "ip": "10.10.0.21"
+   },
+   "user": "labuser",
+   "process": {
+    "name": "schtasks.exe",
+    "cmdline": "schtasks.exe -enc ...",
+    "parent": "cmd.exe"
+   },
+   "network": {
+    "src_ip": null,
+    "dst_ip": null
+   },
+   "file_hash": null,
+   "count": 5,
+   "raw": {}
+  },
+  "verdict": {
+   "alert_id": "0fd630f1-f29d-0da9-953f-48f1a09f76b5",
+   "verdict": "needs_human",
+   "confidence": 0.82,
+   "mitre_technique": "T1053.005",
+   "summary": "Scheduled task created: хүн шалгах шаардлагатай.",
+   "reasoning": [
+    "Процесс schtasks.exe-ийн эцэг процесс cmd.exe.",
+    "Host дээрх сүүлийн 10 минутын үйлдлийг шалгав.",
+    "IP/хэш-ийг VirusTotal, AbuseIPDB-ээр шалгав (mock)."
+   ],
+   "proposed_actions": [],
+   "tool_calls": 2,
+   "duration_ms": 15244
+  },
+  "ground_truth": "needs_human"
+ },
+ {
+  "alert": {
+   "alert_id": "2217bead-dbc4-96cb-8e81-973e0becd7b0",
+   "timestamp": "2026-12-08T08:14:00Z",
+   "source": "wazuh",
+   "rule_id": "100203",
+   "rule_name": "LSASS memory access",
+   "severity": "critical",
+   "mitre_technique": "T1003.001",
+   "host": {
+    "name": "win-victim-01",
+    "ip": "10.10.0.21"
+   },
+   "user": "labuser",
+   "process": {
+    "name": "rundll32.exe",
+    "cmdline": "rundll32.exe -enc ...",
+    "parent": "cmd.exe"
+   },
+   "network": {
+    "src_ip": null,
+    "dst_ip": null
+   },
+   "file_hash": null,
+   "count": 3,
+   "raw": {}
+  },
+  "verdict": {
+   "alert_id": "2217bead-dbc4-96cb-8e81-973e0becd7b0",
+   "verdict": "false_positive",
+   "confidence": 0.76,
+   "mitre_technique": "T1003.001",
+   "summary": "LSASS memory access: хуурамч дохио.",
+   "reasoning": [
+    "Процесс rundll32.exe-ийн эцэг процесс cmd.exe.",
+    "Host дээрх сүүлийн 10 минутын үйлдлийг шалгав.",
+    "IP/хэш-ийг VirusTotal, AbuseIPDB-ээр шалгав (mock)."
+   ],
+   "proposed_actions": [],
+   "tool_calls": 2,
+   "duration_ms": 26707
+  },
+  "ground_truth": "false_positive"
+ },
+ {
+  "alert": {
+   "alert_id": "ae97ba94-d0ed-a82f-8f6d-05584ef8aa38",
+   "timestamp": "2026-12-08T08:21:00Z",
+   "source": "wazuh",
+   "rule_id": "100204",
+   "rule_name": "Registry Run key modified",
+   "severity": "medium",
+   "mitre_technique": "T1547.001",
+   "host": {
+    "name": "win-victim-01",
+    "ip": "10.10.0.21"
+   },
+   "user": "labuser",
+   "process": {
+    "name": "reg.exe",
+    "cmdline": "reg.exe -enc ...",
+    "parent": "powershell.exe"
+   },
+   "network": {
+    "src_ip": null,
+    "dst_ip": null
+   },
+   "file_hash": null,
+   "count": 2,
+   "raw": {}
+  },
+  "verdict": {
+   "alert_id": "ae97ba94-d0ed-a82f-8f6d-05584ef8aa38",
+   "verdict": "false_positive",
+   "confidence": 0.64,
+   "mitre_technique": "T1547.001",
+   "summary": "Registry Run key modified: хуурамч дохио.",
+   "reasoning": [
+    "Процесс reg.exe-ийн эцэг процесс powershell.exe.",
+    "Host дээрх сүүлийн 10 минутын үйлдлийг шалгав.",
+    "IP/хэш-ийг VirusTotal, AbuseIPDB-ээр шалгав (mock)."
+   ],
+   "proposed_actions": [],
+   "tool_calls": 3,
+   "duration_ms": 20202
+  },
+  "ground_truth": "true_positive"
+ },
+ {
+  "alert": {
+   "alert_id": "1012f037-b64c-e422-8c38-fb2918f135d2",
+   "timestamp": "2026-12-08T08:28:00Z",
+   "source": "wazuh",
+   "rule_id": "100205",
+   "rule_name": "Account discovery",
+   "severity": "low",
+   "mitre_technique": "T1087.001",
+   "host": {
+    "name": "win-victim-01",
+    "ip": "10.10.0.21"
+   },
+   "user": "labuser",
+   "process": {
+    "name": "net.exe",
+    "cmdline": "net.exe -enc ...",
+    "parent": "cmd.exe"
+   },
+   "network": {
+    "src_ip": null,
+    "dst_ip": null
+   },
+   "file_hash": null,
+   "count": 5,
+   "raw": {}
+  },
+  "verdict": {
+   "alert_id": "1012f037-b64c-e422-8c38-fb2918f135d2",
+   "verdict": "true_positive",
+   "confidence": 0.62,
+   "mitre_technique": "T1087.001",
+   "summary": "Account discovery: халдлагын шинжтэй.",
+   "reasoning": [
+    "Процесс net.exe-ийн эцэг процесс cmd.exe.",
+    "Host дээрх сүүлийн 10 минутын үйлдлийг шалгав.",
+    "IP/хэш-ийг VirusTotal, AbuseIPDB-ээр шалгав (mock)."
+   ],
+   "proposed_actions": [
+    {
+     "type": "isolate_host",
+     "target": "win-victim-01"
+    }
+   ],
+   "tool_calls": 3,
+   "duration_ms": 24266
+  },
+  "ground_truth": "true_positive"
+ },
+ {
+  "alert": {
+   "alert_id": "c6f87718-6d76-b07e-881e-d162ae2eb154",
+   "timestamp": "2026-12-08T08:35:00Z",
+   "source": "wazuh",
+   "rule_id": "100206",
+   "rule_name": "Certutil download",
+   "severity": "high",
+   "mitre_technique": "T1105",
+   "host": {
+    "name": "win-victim-01",
+    "ip": "10.10.0.21"
+   },
+   "user": "labuser",
+   "process": {
+    "name": "certutil.exe",
+    "cmdline": "certutil.exe -enc ...",
+    "parent": "cmd.exe"
+   },
+   "network": {
+    "src_ip": null,
+    "dst_ip": null
+   },
+   "file_hash": null,
+   "count": 3,
+   "raw": {}
+  },
+  "verdict": {
+   "alert_id": "c6f87718-6d76-b07e-881e-d162ae2eb154",
+   "verdict": "true_positive",
+   "confidence": 0.77,
+   "mitre_technique": "T1105",
+   "summary": "Certutil download: халдлагын шинжтэй.",
+   "reasoning": [
+    "Процесс certutil.exe-ийн эцэг процесс cmd.exe.",
+    "Host дээрх сүүлийн 10 минутын үйлдлийг шалгав.",
+    "IP/хэш-ийг VirusTotal, AbuseIPDB-ээр шалгав (mock)."
+   ],
+   "proposed_actions": [
+    {
+     "type": "isolate_host",
+     "target": "win-victim-01"
+    }
+   ],
+   "tool_calls": 5,
+   "duration_ms": 19848
+  },
+  "ground_truth": "true_positive"
+ },
+ {
+  "alert": {
+   "alert_id": "2e05319a-cb5c-7427-3f98-e2774cbd87ad",
+   "timestamp": "2026-12-08T08:42:00Z",
+   "source": "wazuh",
+   "rule_id": "100207",
+   "rule_name": "Windows Defender disabled",
+   "severity": "high",
+   "mitre_technique": "T1562.001",
+   "host": {
+    "name": "win-victim-01",
+    "ip": "10.10.0.21"
+   },
+   "user": "labuser",
+   "process": {
+    "name": "powershell.exe",
+    "cmdline": "powershell.exe -enc ...",
+    "parent": "explorer.exe"
+   },
+   "network": {
+    "src_ip": null,
+    "dst_ip": null
+   },
+   "file_hash": null,
+   "count": 2,
+   "raw": {}
+  },
+  "verdict": {
+   "alert_id": "2e05319a-cb5c-7427-3f98-e2774cbd87ad",
+   "verdict": "false_positive",
+   "confidence": 0.63,
+   "mitre_technique": "T1562.001",
+   "summary": "Windows Defender disabled: хуурамч дохио.",
+   "reasoning": [
+    "Процесс powershell.exe-ийн эцэг процесс explorer.exe.",
+    "Host дээрх сүүлийн 10 минутын үйлдлийг шалгав.",
+    "IP/хэш-ийг VirusTotal, AbuseIPDB-ээр шалгав (mock)."
+   ],
+   "proposed_actions": [],
+   "tool_calls": 4,
+   "duration_ms": 25209
+  },
+  "ground_truth": "true_positive"
+ },
+ {
+  "alert": {
+   "alert_id": "babced20-57ee-05cd-e009-02c77ebff206",
+   "timestamp": "2026-12-08T08:49:00Z",
+   "source": "wazuh",
+   "rule_id": "100208",
+   "rule_name": "Valid account login off-hours",
+   "severity": "medium",
+   "mitre_technique": "T1078",
+   "host": {
+    "name": "win-victim-01",
+    "ip": "10.10.0.21"
+   },
+   "user": "labuser",
+   "process": {
+    "name": "winlogon.exe",
+    "cmdline": "winlogon.exe -enc ...",
+    "parent": "services.exe"
+   },
+   "network": {
+    "src_ip": null,
+    "dst_ip": null
+   },
+   "file_hash": null,
+   "count": 4,
+   "raw": {}
+  },
+  "verdict": {
+   "alert_id": "babced20-57ee-05cd-e009-02c77ebff206",
+   "verdict": "true_positive",
+   "confidence": 0.71,
+   "mitre_technique": "T1078",
+   "summary": "Valid account login off-hours: халдлагын шинжтэй.",
+   "reasoning": [
+    "Процесс winlogon.exe-ийн эцэг процесс services.exe.",
+    "Host дээрх сүүлийн 10 минутын үйлдлийг шалгав.",
+    "IP/хэш-ийг VirusTotal, AbuseIPDB-ээр шалгав (mock)."
+   ],
+   "proposed_actions": [
+    {
+     "type": "isolate_host",
+     "target": "win-victim-01"
+    }
+   ],
+   "tool_calls": 2,
+   "duration_ms": 11868
+  },
+  "ground_truth": "true_positive"
+ },
+ {
+  "alert": {
+   "alert_id": "c1d3fcff-2a3a-f4d4-6b0a-18e8830e07bc",
+   "timestamp": "2026-12-08T08:56:00Z",
+   "source": "wazuh",
+   "rule_id": "100201",
+   "rule_name": "PowerShell encoded command",
+   "severity": "high",
+   "mitre_technique": "T1059.001",
+   "host": {
+    "name": "win-victim-01",
+    "ip": "10.10.0.21"
+   },
+   "user": "labuser",
+   "process": {
+    "name": "powershell.exe",
+    "cmdline": "powershell.exe -enc ...",
+    "parent": "cmd.exe"
+   },
+   "network": {
+    "src_ip": null,
+    "dst_ip": null
+   },
+   "file_hash": null,
+   "count": 3,
+   "raw": {}
+  },
+  "verdict": {
+   "alert_id": "c1d3fcff-2a3a-f4d4-6b0a-18e8830e07bc",
+   "verdict": "needs_human",
+   "confidence": 0.66,
+   "mitre_technique": "T1059.001",
+   "summary": "PowerShell encoded command: хүн шалгах шаардлагатай.",
+   "reasoning": [
+    "Процесс powershell.exe-ийн эцэг процесс cmd.exe.",
+    "Host дээрх сүүлийн 10 минутын үйлдлийг шалгав.",
+    "IP/хэш-ийг VirusTotal, AbuseIPDB-ээр шалгав (mock)."
+   ],
+   "proposed_actions": [],
+   "tool_calls": 5,
+   "duration_ms": 21818
+  },
+  "ground_truth": "needs_human"
+ },
+ {
+  "alert": {
+   "alert_id": "13deef86-ab10-31d0-f646-e1f40a097c97",
+   "timestamp": "2026-12-08T09:03:00Z",
+   "source": "wazuh",
+   "rule_id": "100202",
+   "rule_name": "Scheduled task created",
+   "severity": "medium",
+   "mitre_technique": "T1053.005",
+   "host": {
+    "name": "win-victim-01",
+    "ip": "10.10.0.21"
+   },
+   "user": "labuser",
+   "process": {
+    "name": "schtasks.exe",
+    "cmdline": "schtasks.exe -enc ...",
+    "parent": "cmd.exe"
+   },
+   "network": {
+    "src_ip": null,
+    "dst_ip": null
+   },
+   "file_hash": null,
+   "count": 5,
+   "raw": {}
+  },
+  "verdict": {
+   "alert_id": "13deef86-ab10-31d0-f646-e1f40a097c97",
+   "verdict": "true_positive",
+   "confidence": 0.81,
+   "mitre_technique": "T1053.005",
+   "summary": "Scheduled task created: халдлагын шинжтэй.",
+   "reasoning": [
+    "Процесс schtasks.exe-ийн эцэг процесс cmd.exe.",
+    "Host дээрх сүүлийн 10 минутын үйлдлийг шалгав.",
+    "IP/хэш-ийг VirusTotal, AbuseIPDB-ээр шалгав (mock)."
+   ],
+   "proposed_actions": [
+    {
+     "type": "isolate_host",
+     "target": "win-victim-01"
+    }
+   ],
+   "tool_calls": 4,
+   "duration_ms": 19145
+  },
+  "ground_truth": "true_positive"
+ },
+ {
+  "alert": {
+   "alert_id": "7f26144b-9828-9fcd-59a5-4a7bb1fee08f",
+   "timestamp": "2026-12-08T09:10:00Z",
+   "source": "wazuh",
+   "rule_id": "100203",
+   "rule_name": "LSASS memory access",
+   "severity": "critical",
+   "mitre_technique": "T1003.001",
+   "host": {
+    "name": "win-victim-01",
+    "ip": "10.10.0.21"
+   },
+   "user": "labuser",
+   "process": {
+    "name": "rundll32.exe",
+    "cmdline": "rundll32.exe -enc ...",
+    "parent": "cmd.exe"
+   },
+   "network": {
+    "src_ip": null,
+    "dst_ip": null
+   },
+   "file_hash": null,
+   "count": 5,
+   "raw": {}
+  },
+  "verdict": {
+   "alert_id": "7f26144b-9828-9fcd-59a5-4a7bb1fee08f",
+   "verdict": "false_positive",
+   "confidence": 0.89,
+   "mitre_technique": "T1003.001",
+   "summary": "LSASS memory access: хуурамч дохио.",
+   "reasoning": [
+    "Процесс rundll32.exe-ийн эцэг процесс cmd.exe.",
+    "Host дээрх сүүлийн 10 минутын үйлдлийг шалгав.",
+    "IP/хэш-ийг VirusTotal, AbuseIPDB-ээр шалгав (mock)."
+   ],
+   "proposed_actions": [],
+   "tool_calls": 2,
+   "duration_ms": 11066
+  },
+  "ground_truth": "false_positive"
+ },
+ {
+  "alert": {
+   "alert_id": "b2715945-795e-8229-451a-bd81f1d69ed6",
+   "timestamp": "2026-12-08T09:17:00Z",
+   "source": "wazuh",
+   "rule_id": "100204",
+   "rule_name": "Registry Run key modified",
+   "severity": "medium",
+   "mitre_technique": "T1547.001",
+   "host": {
+    "name": "win-victim-01",
+    "ip": "10.10.0.21"
+   },
+   "user": "labuser",
+   "process": {
+    "name": "reg.exe",
+    "cmdline": "reg.exe -enc ...",
+    "parent": "powershell.exe"
+   },
+   "network": {
+    "src_ip": null,
+    "dst_ip": null
+   },
+   "file_hash": null,
+   "count": 1,
+   "raw": {}
+  },
+  "verdict": {
+   "alert_id": "b2715945-795e-8229-451a-bd81f1d69ed6",
+   "verdict": "true_positive",
+   "confidence": 0.62,
+   "mitre_technique": "T1547.001",
+   "summary": "Registry Run key modified: халдлагын шинжтэй.",
+   "reasoning": [
+    "Процесс reg.exe-ийн эцэг процесс powershell.exe.",
+    "Host дээрх сүүлийн 10 минутын үйлдлийг шалгав.",
+    "IP/хэш-ийг VirusTotal, AbuseIPDB-ээр шалгав (mock)."
+   ],
+   "proposed_actions": [
+    {
+     "type": "isolate_host",
+     "target": "win-victim-01"
+    }
+   ],
+   "tool_calls": 4,
+   "duration_ms": 29205
+  },
+  "ground_truth": "true_positive"
+ },
+ {
+  "alert": {
+   "alert_id": "d269a9a5-ae65-8f33-fe3b-890b93f448b3",
+   "timestamp": "2026-12-08T09:24:00Z",
+   "source": "wazuh",
+   "rule_id": "100205",
+   "rule_name": "Account discovery",
+   "severity": "low",
+   "mitre_technique": "T1087.001",
+   "host": {
+    "name": "win-victim-01",
+    "ip": "10.10.0.21"
+   },
+   "user": "labuser",
+   "process": {
+    "name": "net.exe",
+    "cmdline": "net.exe -enc ...",
+    "parent": "cmd.exe"
+   },
+   "network": {
+    "src_ip": null,
+    "dst_ip": null
+   },
+   "file_hash": null,
+   "count": 4,
+   "raw": {}
+  },
+  "verdict": {
+   "alert_id": "d269a9a5-ae65-8f33-fe3b-890b93f448b3",
+   "verdict": "true_positive",
+   "confidence": 0.71,
+   "mitre_technique": "T1087.001",
+   "summary": "Account discovery: халдлагын шинжтэй.",
+   "reasoning": [
+    "Процесс net.exe-ийн эцэг процесс cmd.exe.",
+    "Host дээрх сүүлийн 10 минутын үйлдлийг шалгав.",
+    "IP/хэш-ийг VirusTotal, AbuseIPDB-ээр шалгав (mock)."
+   ],
+   "proposed_actions": [
+    {
+     "type": "isolate_host",
+     "target": "win-victim-01"
+    }
+   ],
+   "tool_calls": 5,
+   "duration_ms": 29910
+  },
+  "ground_truth": "false_positive"
+ },
+ {
+  "alert": {
+   "alert_id": "7631a992-f0ce-5835-05c6-af0758d5563d",
+   "timestamp": "2026-12-08T09:31:00Z",
+   "source": "wazuh",
+   "rule_id": "100206",
+   "rule_name": "Certutil download",
+   "severity": "high",
+   "mitre_technique": "T1105",
+   "host": {
+    "name": "win-victim-01",
+    "ip": "10.10.0.21"
+   },
+   "user": "labuser",
+   "process": {
+    "name": "certutil.exe",
+    "cmdline": "certutil.exe -enc ...",
+    "parent": "cmd.exe"
+   },
+   "network": {
+    "src_ip": null,
+    "dst_ip": null
+   },
+   "file_hash": null,
+   "count": 3,
+   "raw": {}
+  },
+  "verdict": {
+   "alert_id": "7631a992-f0ce-5835-05c6-af0758d5563d",
+   "verdict": "false_positive",
+   "confidence": 0.66,
+   "mitre_technique": "T1105",
+   "summary": "Certutil download: хуурамч дохио.",
+   "reasoning": [
+    "Процесс certutil.exe-ийн эцэг процесс cmd.exe.",
+    "Host дээрх сүүлийн 10 минутын үйлдлийг шалгав.",
+    "IP/хэш-ийг VirusTotal, AbuseIPDB-ээр шалгав (mock)."
+   ],
+   "proposed_actions": [],
+   "tool_calls": 2,
+   "duration_ms": 24177
+  },
+  "ground_truth": "false_positive"
+ },
+ {
+  "alert": {
+   "alert_id": "49952399-c4aa-eac1-37dc-76fb0f17a300",
+   "timestamp": "2026-12-08T09:38:00Z",
+   "source": "wazuh",
+   "rule_id": "100207",
+   "rule_name": "Windows Defender disabled",
+   "severity": "high",
+   "mitre_technique": "T1562.001",
+   "host": {
+    "name": "win-victim-01",
+    "ip": "10.10.0.21"
+   },
+   "user": "labuser",
+   "process": {
+    "name": "powershell.exe",
+    "cmdline": "powershell.exe -enc ...",
+    "parent": "explorer.exe"
+   },
+   "network": {
+    "src_ip": null,
+    "dst_ip": null
+   },
+   "file_hash": null,
+   "count": 2,
+   "raw": {}
+  },
+  "verdict": {
+   "alert_id": "49952399-c4aa-eac1-37dc-76fb0f17a300",
+   "verdict": "false_positive",
+   "confidence": 0.87,
+   "mitre_technique": "T1562.001",
+   "summary": "Windows Defender disabled: хуурамч дохио.",
+   "reasoning": [
+    "Процесс powershell.exe-ийн эцэг процесс explorer.exe.",
+    "Host дээрх сүүлийн 10 минутын үйлдлийг шалгав.",
+    "IP/хэш-ийг VirusTotal, AbuseIPDB-ээр шалгав (mock)."
+   ],
+   "proposed_actions": [],
+   "tool_calls": 5,
+   "duration_ms": 20810
+  },
+  "ground_truth": "false_positive"
+ },
+ {
+  "alert": {
+   "alert_id": "14a0f9e7-7f1b-103c-df15-82b0eab477d2",
+   "timestamp": "2026-12-08T09:45:00Z",
+   "source": "wazuh",
+   "rule_id": "100208",
+   "rule_name": "Valid account login off-hours",
+   "severity": "medium",
+   "mitre_technique": "T1078",
+   "host": {
+    "name": "win-victim-01",
+    "ip": "10.10.0.21"
+   },
+   "user": "labuser",
+   "process": {
+    "name": "winlogon.exe",
+    "cmdline": "winlogon.exe -enc ...",
+    "parent": "services.exe"
+   },
+   "network": {
+    "src_ip": null,
+    "dst_ip": null
+   },
+   "file_hash": null,
+   "count": 2,
+   "raw": {}
+  },
+  "verdict": {
+   "alert_id": "14a0f9e7-7f1b-103c-df15-82b0eab477d2",
+   "verdict": "true_positive",
+   "confidence": 0.77,
+   "mitre_technique": "T1078",
+   "summary": "Valid account login off-hours: халдлагын шинжтэй.",
+   "reasoning": [
+    "Процесс winlogon.exe-ийн эцэг процесс services.exe.",
+    "Host дээрх сүүлийн 10 минутын үйлдлийг шалгав.",
+    "IP/хэш-ийг VirusTotal, AbuseIPDB-ээр шалгав (mock)."
+   ],
+   "proposed_actions": [
+    {
+     "type": "isolate_host",
+     "target": "win-victim-01"
+    }
+   ],
+   "tool_calls": 4,
+   "duration_ms": 12486
+  },
+  "ground_truth": "true_positive"
+ },
+ {
+  "alert": {
+   "alert_id": "8cdb305f-dd2e-1609-6e36-aab0d1bc52d9",
+   "timestamp": "2026-12-08T09:52:00Z",
+   "source": "wazuh",
+   "rule_id": "100201",
+   "rule_name": "PowerShell encoded command",
+   "severity": "high",
+   "mitre_technique": "T1059.001",
+   "host": {
+    "name": "win-victim-01",
+    "ip": "10.10.0.21"
+   },
+   "user": "labuser",
+   "process": {
+    "name": "powershell.exe",
+    "cmdline": "powershell.exe -enc ...",
+    "parent": "cmd.exe"
+   },
+   "network": {
+    "src_ip": null,
+    "dst_ip": null
+   },
+   "file_hash": null,
+   "count": 3,
+   "raw": {}
+  },
+  "verdict": {
+   "alert_id": "8cdb305f-dd2e-1609-6e36-aab0d1bc52d9",
+   "verdict": "true_positive",
+   "confidence": 0.86,
+   "mitre_technique": "T1059.001",
+   "summary": "PowerShell encoded command: халдлагын шинжтэй.",
+   "reasoning": [
+    "Процесс powershell.exe-ийн эцэг процесс cmd.exe.",
+    "Host дээрх сүүлийн 10 минутын үйлдлийг шалгав.",
+    "IP/хэш-ийг VirusTotal, AbuseIPDB-ээр шалгав (mock)."
+   ],
+   "proposed_actions": [
+    {
+     "type": "isolate_host",
+     "target": "win-victim-01"
+    }
+   ],
+   "tool_calls": 4,
+   "duration_ms": 20466
+  },
+  "ground_truth": "true_positive"
+ },
+ {
+  "alert": {
+   "alert_id": "153e7c2a-26a2-c0bd-3b12-87fff52ddf5d",
+   "timestamp": "2026-12-08T09:59:00Z",
+   "source": "wazuh",
+   "rule_id": "100202",
+   "rule_name": "Scheduled task created",
+   "severity": "medium",
+   "mitre_technique": "T1053.005",
+   "host": {
+    "name": "win-victim-01",
+    "ip": "10.10.0.21"
+   },
+   "user": "labuser",
+   "process": {
+    "name": "schtasks.exe",
+    "cmdline": "schtasks.exe -enc ...",
+    "parent": "cmd.exe"
+   },
+   "network": {
+    "src_ip": null,
+    "dst_ip": null
+   },
+   "file_hash": null,
+   "count": 2,
+   "raw": {}
+  },
+  "verdict": {
+   "alert_id": "153e7c2a-26a2-c0bd-3b12-87fff52ddf5d",
+   "verdict": "false_positive",
+   "confidence": 0.66,
+   "mitre_technique": "T1053.005",
+   "summary": "Scheduled task created: хуурамч дохио.",
+   "reasoning": [
+    "Процесс schtasks.exe-ийн эцэг процесс cmd.exe.",
+    "Host дээрх сүүлийн 10 минутын үйлдлийг шалгав.",
+    "IP/хэш-ийг VirusTotal, AbuseIPDB-ээр шалгав (mock)."
+   ],
+   "proposed_actions": [],
+   "tool_calls": 3,
+   "duration_ms": 8395
+  },
+  "ground_truth": "false_positive"
+ },
+ {
+  "alert": {
+   "alert_id": "2eae05cf-96d0-cc5f-d4c2-8c2e7c26847f",
+   "timestamp": "2026-12-08T10:06:00Z",
+   "source": "wazuh",
+   "rule_id": "100203",
+   "rule_name": "LSASS memory access",
+   "severity": "critical",
+   "mitre_technique": "T1003.001",
+   "host": {
+    "name": "win-victim-01",
+    "ip": "10.10.0.21"
+   },
+   "user": "labuser",
+   "process": {
+    "name": "rundll32.exe",
+    "cmdline": "rundll32.exe -enc ...",
+    "parent": "cmd.exe"
+   },
+   "network": {
+    "src_ip": null,
+    "dst_ip": null
+   },
+   "file_hash": null,
+   "count": 3,
+   "raw": {}
+  },
+  "verdict": {
+   "alert_id": "2eae05cf-96d0-cc5f-d4c2-8c2e7c26847f",
+   "verdict": "true_positive",
+   "confidence": 0.7,
+   "mitre_technique": "T1003.001",
+   "summary": "LSASS memory access: халдлагын шинжтэй.",
+   "reasoning": [
+    "Процесс rundll32.exe-ийн эцэг процесс cmd.exe.",
+    "Host дээрх сүүлийн 10 минутын үйлдлийг шалгав.",
+    "IP/хэш-ийг VirusTotal, AbuseIPDB-ээр шалгав (mock)."
+   ],
+   "proposed_actions": [
+    {
+     "type": "isolate_host",
+     "target": "win-victim-01"
+    }
+   ],
+   "tool_calls": 3,
+   "duration_ms": 21728
+  },
+  "ground_truth": "true_positive"
+ },
+ {
+  "alert": {
+   "alert_id": "90fbbd11-9c1c-aaf7-5e87-66ed88daf401",
+   "timestamp": "2026-12-08T10:13:00Z",
+   "source": "wazuh",
+   "rule_id": "100204",
+   "rule_name": "Registry Run key modified",
+   "severity": "medium",
+   "mitre_technique": "T1547.001",
+   "host": {
+    "name": "win-victim-01",
+    "ip": "10.10.0.21"
+   },
+   "user": "labuser",
+   "process": {
+    "name": "reg.exe",
+    "cmdline": "reg.exe -enc ...",
+    "parent": "powershell.exe"
+   },
+   "network": {
+    "src_ip": null,
+    "dst_ip": null
+   },
+   "file_hash": null,
+   "count": 3,
+   "raw": {}
+  },
+  "verdict": {
+   "alert_id": "90fbbd11-9c1c-aaf7-5e87-66ed88daf401",
+   "verdict": "false_positive",
+   "confidence": 0.95,
+   "mitre_technique": "T1547.001",
+   "summary": "Registry Run key modified: хуурамч дохио.",
+   "reasoning": [
+    "Процесс reg.exe-ийн эцэг процесс powershell.exe.",
+    "Host дээрх сүүлийн 10 минутын үйлдлийг шалгав.",
+    "IP/хэш-ийг VirusTotal, AbuseIPDB-ээр шалгав (mock)."
+   ],
+   "proposed_actions": [],
+   "tool_calls": 2,
+   "duration_ms": 22963
+  },
+  "ground_truth": "false_positive"
+ }
+]
