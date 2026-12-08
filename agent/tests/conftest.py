@@ -1,5 +1,9 @@
 import json
+import os
 import sys
+
+# Тестүүд жинхэнэ API дуудахгүй: .env-д key байсан ч mock горимд ажиллана.
+os.environ["AGENT_INTEL_MODE"] = "mock"
 from pathlib import Path
 
 import pytest

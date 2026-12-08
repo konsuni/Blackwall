@@ -8,7 +8,7 @@ LLM-д бүрэн итгэхгүй: prompt injection эсвэл алдаатай
 from __future__ import annotations
 
 from schemas import Alert, ProposedAction, Verdict
-from tools import analyze_command_line, lookup_file_hash, lookup_ip_reputation
+from tools import analyze_command_line, hash_lookup, ip_reputation
 
 import config
 
@@ -36,9 +36,9 @@ def strong_malicious_evidence(alert: Alert) -> list[str]:
         for ind in analyze_command_line(alert.process.cmdline)["critical_indicators"]:
             evidence.append(f"командын мөр: {ind}")
     for ip in {alert.network.src_ip, alert.network.dst_ip} - {None}:
-        if lookup_ip_reputation(ip).get("reputation") == "malicious":
+        if ip_reputation(ip).get("reputation") == "malicious":
             evidence.append(f"threat intel: {ip} malicious")
-    if alert.file_hash and lookup_file_hash(alert.file_hash).get("verdict") == "malicious":
+    if alert.file_hash and hash_lookup(alert.file_hash).get("verdict") == "malicious":
         evidence.append(f"threat intel: hash {alert.file_hash} malicious")
     return evidence
 
@@ -48,11 +48,14 @@ def suspicious_signals(alert: Alert) -> list[str]:
 
     Ийм alert-ийг загвар ганцаараа false positive гэж хаахгүй — хүн шийднэ.
     """
-    return [
+    signals = [
         f"threat intel: {ip} suspicious"
         for ip in sorted({alert.network.src_ip, alert.network.dst_ip} - {None})
-        if lookup_ip_reputation(ip).get("reputation") == "suspicious"
+        if ip_reputation(ip).get("reputation") == "suspicious"
     ]
+    if alert.file_hash and hash_lookup(alert.file_hash).get("verdict") == "suspicious":
+        signals.append(f"threat intel: hash {alert.file_hash} suspicious")
+    return signals
 
 
 def apply_guardrails(verdict: Verdict, alert: Alert) -> Verdict:

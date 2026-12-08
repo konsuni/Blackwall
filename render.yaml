@@ -17,17 +17,17 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.10
-      # Ollama can't run on Render's free tier. Until the team picks a cloud LLM the agent
-      # runs in stub mode (no AI). To use Claude: AGENT_MODE=llm, AGENT_PROVIDER=claude,
-      # set ANTHROPIC_API_KEY and a cheap model in AGENT_MODEL.
-      - key: AGENT_MODE
-        value: stub
+      # Ollama can't run on Render's free tier, so the agent uses a cloud LLM.
+      # AGENT_MODE is left unset: llm when the provider's key is filled in, stub (no AI) otherwise.
+      # To switch to Groq: AGENT_PROVIDER=groq and fill GROQ_API_KEY instead.
       - key: AGENT_PROVIDER
-        value: claude
-      - key: AGENT_MODEL
-        value: claude-haiku-5-5
-      - key: ANTHROPIC_API_KEY
+        value: gemini
+      - key: GEMINI_API_KEY
         sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: AGENT_TEMPERATURE
+        value: "0"
 
   # Member 4's backend API
   - type: web
