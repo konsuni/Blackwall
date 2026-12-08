@@ -24,6 +24,7 @@ uvicorn app.main:app --reload --port 8001
 
 - Swagger: http://127.0.0.1:8001/docs
 - Агентыг тусад нь `:8000` дээр ажиллуулна (`agent/API.md`). Хурдан туршихад `AGENT_MODE=stub`.
+- Эсвэл `.env`-д `AGENT_URL=local` гэвэл агентыг тусдаа сервисгүйгээр шууд import хийж дуудна (`app/agent_client.py`). Тэгэхдээ `pip install -r ../agent/requirements.txt` ажиллуулж, `agent/.env`-д LLM-ийн key-ээ бөглөнө.
 - Supabase-гүй туршилт: `.env`-д `BACKEND_STORE=memory` (restart хийхэд өгөгдөл устна).
 
 ### Supabase тохируулах (нэг удаа)

@@ -22,7 +22,8 @@ uvicorn main:app --host 0.0.0.0 --port 8000
 ```
 
 - **AI-гүй туршилт:** `.env` дотор `AGENT_MODE=stub` гэж тохируулна. Хариу шууд ирнэ, гэхдээ дүгнэлт нь хуурамч. Өөрийн хэсгээ холбож байх үед тохиромжтой.
-- **Жинхэнэ AI:** [Ollama](https://ollama.com) суулгаад `ollama pull qwen2.5:7b` ажиллуулна (үнэгүй, локал). Эсвэл `AGENT_PROVIDER=claude` болгож `ANTHROPIC_API_KEY` өгнө (төлбөртэй).
+- **Жинхэнэ AI:** `AGENT_PROVIDER=gemini` + `GEMINI_API_KEY`, эсвэл `AGENT_PROVIDER=groq` + `GROQ_API_KEY` (хоёулаа үнэгүй хязгаартай, temperature=0). Мөн `ollama` (локал, удаан), `claude` (төлбөртэй) сонголт байна.
+- **Тусдаа сервисгүй:** backend-ийн `.env`-д `AGENT_URL=local` гэвэл backend агентыг шууд import хийж дуудна (`from agent import triage`).
 - Туршилтын хуудас: http://localhost:8000/docs
 
 ---

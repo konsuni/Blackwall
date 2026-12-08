@@ -20,7 +20,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 import config
 from guardrails import apply_guardrails, fallback_verdict
-from schemas import ActionType, Alert, Verdict
+from schemas import ActionType, Alert, ProposedAction, Verdict
 from tools import TOOL_DEFINITIONS, execute_tool
 
 log = logging.getLogger("agent")
@@ -212,13 +212,69 @@ def finalize_verdict(llm: _LLMVerdict, alert: Alert) -> Verdict:
     return apply_guardrails(verdict, alert)
 
 
-def run_agent(alert: Alert, client: Any = None) -> Verdict:
-    """Тохируулсан provider (ollama | claude)-оор alert-ийг шинжилнэ."""
+def _as_alert(alert: Any) -> Alert:
+    """Alert, dict эсвэл өөр pydantic загвар (жишээ нь backend-ийн app.schemas.Alert)-ыг хүлээж авна."""
+    if isinstance(alert, Alert):
+        return alert
+    if hasattr(alert, "model_dump"):
+        alert = alert.model_dump(mode="json")
+    return Alert.model_validate(alert)
+
+
+def run_agent(alert: Alert | dict[str, Any], client: Any = None) -> Verdict:
+    """Тохируулсан provider (ollama | gemini | groq | claude)-оор alert-ийг шинжилнэ."""
+    alert = _as_alert(alert)
     if client is None and config.PROVIDER == "ollama":
         from llm_ollama import run_agent_ollama
 
         return run_agent_ollama(alert)
+    if client is None and config.PROVIDER in ("gemini", "groq"):
+        from llm_openai import run_agent_openai
+
+        return run_agent_openai(alert)
     return run_agent_claude(alert, client)
+
+
+def triage(alert: Alert | dict[str, Any]) -> Verdict:
+    """POST /triage-тай яг ижил: alert-ийг бүртгээд AGENT_MODE-оор llm эсвэл stub ажиллуулна.
+
+    Backend агентыг тусдаа сервисгүйгээр шууд дуудахад үүнийг ашиглана:
+        from agent import triage
+        verdict = triage(alert)
+    """
+    from tools import record_alert
+
+    alert = _as_alert(alert)
+    record_alert(alert)
+    if config.AGENT_MODE == "llm":
+        return run_agent(alert)
+    return stub_triage(alert)
+
+
+def stub_triage(alert: Alert) -> Verdict:
+    """LLM-гүй хуурамч логик (AGENT_MODE=stub)."""
+    start = time.time()
+    if alert.severity in ("high", "critical"):
+        verdict = Verdict(
+            alert_id=alert.alert_id,
+            verdict="needs_human",
+            confidence=0.5,
+            mitre_technique=alert.mitre_technique,
+            summary=f"[STUB] {alert.rule_name} — {alert.host.name} дээр шалгах шаардлагатай.",
+            reasoning=[f"Severity нь {alert.severity} байна.", "Stub горим: LLM шинжилгээ идэвхгүй."],
+            proposed_actions=[ProposedAction(type="isolate_host", target=alert.host.name)],
+        )
+    else:
+        verdict = Verdict(
+            alert_id=alert.alert_id,
+            verdict="false_positive",
+            confidence=0.5,
+            mitre_technique=alert.mitre_technique,
+            summary=f"[STUB] {alert.rule_name} — эрсдэл багатай гэж үзэв.",
+            reasoning=[f"Severity нь {alert.severity} байна.", "Stub горим: LLM шинжилгээ идэвхгүй."],
+        )
+    verdict.duration_ms = int((time.time() - start) * 1000)
+    return verdict
 
 
 def run_agent_claude(alert: Alert, client: Any = None) -> Verdict:

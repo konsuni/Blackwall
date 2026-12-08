@@ -1,7 +1,7 @@
 """AI SOC triage service.
 
 Горим (AGENT_MODE):
-  llm  — Claude агент (agent.py) ажиллана. ANTHROPIC_API_KEY шаардлагатай.
+  llm  — LLM агент (agent.py) ажиллана. Provider-ийг AGENT_PROVIDER-оор сонгоно.
   stub — LLM дуудахгүй, хуурамч дүгнэлт (API key-гүй туршихад).
 
 Ажиллуулах:   uvicorn main:app --reload
@@ -9,14 +9,13 @@
 """
 
 import logging
-import time
 
 from fastapi import FastAPI
 
 import config
-from agent import run_agent
-from schemas import Alert, ProposedAction, Verdict
-from tools import record_alert
+from agent import stub_triage  # noqa: F401  (хуучин импортуудад)
+from agent import triage as run_triage
+from schemas import Alert, Verdict
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -36,36 +35,5 @@ def health():
 
 @app.post("/triage", response_model=Verdict)
 def triage(alert: Alert) -> Verdict:
-    """Alert авч дүгнэлт буцаана."""
-    record_alert(alert)
-    if config.AGENT_MODE == "llm":
-        return run_agent(alert)
-    return stub_triage(alert)
-
-
-def stub_triage(alert: Alert) -> Verdict:
-    """LLM-гүй хуурамч логик (AGENT_MODE=stub)."""
-    start = time.time()
-
-    if alert.severity in ("high", "critical"):
-        verdict = Verdict(
-            alert_id=alert.alert_id,
-            verdict="needs_human",
-            confidence=0.5,
-            mitre_technique=alert.mitre_technique,
-            summary=f"[STUB] {alert.rule_name} — {alert.host.name} дээр шалгах шаардлагатай.",
-            reasoning=[f"Severity нь {alert.severity} байна.", "Stub горим: LLM шинжилгээ идэвхгүй."],
-            proposed_actions=[ProposedAction(type="isolate_host", target=alert.host.name)],
-        )
-    else:
-        verdict = Verdict(
-            alert_id=alert.alert_id,
-            verdict="false_positive",
-            confidence=0.5,
-            mitre_technique=alert.mitre_technique,
-            summary=f"[STUB] {alert.rule_name} — эрсдэл багатай гэж үзэв.",
-            reasoning=[f"Severity нь {alert.severity} байна.", "Stub горим: LLM шинжилгээ идэвхгүй."],
-        )
-
-    verdict.duration_ms = int((time.time() - start) * 1000)
-    return verdict
+    """Alert авч дүгнэлт буцаана (AGENT_MODE-оор llm эсвэл stub)."""
+    return run_triage(alert)

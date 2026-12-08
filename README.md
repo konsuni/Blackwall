@@ -72,7 +72,7 @@ Alert болон дүгнэлтийн JSON схем нь [`agent/schemas.py`](ag
 | Халдлагын симуляци | Atomic Red Team (зөвхөн тусгаарлагдсан VM дотор) |
 | Backend API | Python, FastAPI, Pydantic |
 | Өгөгдлийн сан, cache, realtime | Supabase (PostgreSQL) |
-| LLM | Ollama `qwen2.5:7b` (локал, үнэгүй, temperature 0) эсвэл Claude (Anthropic API). `.env`-ээр сонгоно |
+| LLM | Gemini 3.5 Flash-Lite эсвэл Groq (OpenAI-compatible API, temperature 0), Ollama `qwen2.5:7b` (локал), Claude (Anthropic API). `.env`-ийн `AGENT_PROVIDER`-оор сонгоно |
 | Threat intel | AbuseIPDB, VirusTotal (үнэгүй хувилбар, Supabase-д cache-лэнэ) |
 | Dashboard | Next.js |
 | Deploy | Render (backend), Vercel (dashboard) |
@@ -187,7 +187,7 @@ cd backend && python -m pytest -q
 
 | Хэрэгсэл | Юунд |
 |---|---|
-| Claude Code | `backend/` хавтасны код, тест, баримт бичгийг бичихэд туслуулсан |
-| Ollama `qwen2.5:7b` / Claude API | Агентын LLM (бүтээгдэхүүний нэг хэсэг) |
+| Claude Code | `backend/` хавтасны код, агентын Gemini/Groq provider, тест, баримт бичгийг бичихэд туслуулсан |
+| Gemini / Groq / Ollama / Claude API | Агентын LLM (бүтээгдэхүүний нэг хэсэг) |
 
 Бүх код багийн гишүүдийн шалгалтыг давсан бөгөөд хариуцсан гишүүн нь өөрийн хэсгийг тайлбарлаж чадна.

