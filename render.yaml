@@ -58,6 +58,19 @@ services:
         sync: false
       - key: DRY_RUN
         value: "true"
-      # The Vercel dashboard URL(s), comma separated
+      # The dashboard URL(s), comma separated
       - key: CORS_ORIGINS
-        value: http://localhost:3000
+        value: http://localhost:3000,https://blackwall-dashboard.onrender.com
+
+  # Member 5's dashboard, served as static files (never sleeps)
+  - type: web
+    name: blackwall-dashboard
+    runtime: static
+    rootDir: Blackwall-dashboard-api/dashboard
+    buildCommand: npm ci && npm run build
+    staticPublishPath: out
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: NEXT_PUBLIC_API_URL
+        value: https://blackwall-backend.onrender.com
