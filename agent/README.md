@@ -45,6 +45,21 @@ uvicorn main:app --reload
 - Health: http://localhost:8000/health (`mode` нь `llm` эсвэл `stub`)
 - API key байхгүй бол автоматаар `stub` горимд ажиллана (бусад гишүүд туршихад саадгүй).
 
+## Deploy (Render)
+
+Онлайн: https://blackwall-agent.onrender.com. Тохиргоо нь repo-ийн [render.yaml](../render.yaml)-д (`blackwall-agent` сервис).
+Render → blackwall-agent → **Environment**:
+
+| Key | Утга |
+|---|---|
+| `AGENT_PROVIDER` | `gemini` (эсвэл `groq`) |
+| `GEMINI_API_KEY` | AI Studio-ийн key (Render-т зориулж тусдаа key үүсгэх нь зүйтэй) |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` |
+| `AGENT_MODE` | **тавихгүй** (key байвал автоматаар `llm`). `stub` гэж үлдсэн бол AI ажиллахгүй |
+
+Шалгах: https://blackwall-agent.onrender.com/health → `{"mode":"llm","provider":"gemini",...}`. `"mode":"stub"` бол key эсвэл `AGENT_MODE`-ийг шалгаад **Manual Deploy → Deploy latest commit** дарна.
+Gemini 503/429 өгөөд байвал: `AGENT_PROVIDER=groq` + `GROQ_API_KEY`.
+
 ## Backend-ээс шууд дуудах (тусдаа сервисгүй)
 
 Backend-ийн `.env`-д `AGENT_URL=local` гэж тавибал backend агентыг өөрийн процесс дотор import хийж дуудна. Энэ үед агентыг тусад нь deploy хийх шаардлагагүй
