@@ -1,5 +1,7 @@
 node_modules/
 .next/
-.env.local
-.vercel/
+out/
 next-env.d.ts
+*.tsbuildinfo
+.env*.local
+.vercel/

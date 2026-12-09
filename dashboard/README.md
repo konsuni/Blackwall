@@ -7,7 +7,8 @@ npm run dev     # http://localhost:3000
 ```
 
 Backend: `NEXT_PUBLIC_API_URL` (анхдагч нь https://blackwall-backend.onrender.com).
-`.env.local.example`-ийг `.env.local` болгож хуулж өөрчилж болно. Vercel дээр Environment Variables-д нэмнэ.
+Өөр backend ашиглах бол `.env.local.example`-ийг `.env.local` болгож хуулаад `NEXT_PUBLIC_API_URL=...`-г өөрчилнө.
+Render дээр `render.yaml`-ийн `blackwall-dashboard` static site болж байршина: `npm run build` нь `out/` хавтас үүсгэнэ.
 
 Ашигладаг endpoint: GET /alerts, GET /alerts/{id}, POST /alerts/{id}/triage, POST /alerts/{id}/feedback,
 POST /actions/{id}/approve, POST /actions/{id}/reject.
@@ -22,6 +23,6 @@ Backend-ийн `CORS_ORIGINS`-д dashboard-ын хаяг орсон байх ё�
 - Шинжээчийн feedback (👍/👎).
 - Үзүүлэлтүүд: accuracy, precision, recall (шошготой alert дээр), автоматаар хаагдсан хувь, дундаж хугацаа, дундаж токен.
 
-## Vercel дээр deploy
-New Project → энэ repo → **Root Directory: `dashboard`** → Environment Variables: `NEXT_PUBLIC_API_URL=https://blackwall-backend.onrender.com` → Deploy.
-Дараа нь гарсан `https://....vercel.app` хаягийг backend-ийн `CORS_ORIGINS`-д нэмнэ (Гишүүн 4, Render → blackwall-backend → Environment). Үгүй бол хөтөч хүсэлтийг хаана.
+## Deploy (Render static site)
+`render.yaml`-ийн `blackwall-dashboard`: Root Directory `dashboard`, Build `npm ci && npm run build`, Publish `out`, `NEXT_PUBLIC_API_URL=https://blackwall-backend.onrender.com`.
+Static site унтдаггүй. Хаяг нь backend-ийн `CORS_ORIGINS`-д орсон байх ёстой (render.yaml-д нэмсэн).

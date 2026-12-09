@@ -12,9 +12,9 @@ Blackwall нь аюулгүй байдлын alert-ийг AI агентаар а
 |---|---|
 | Backend API | https://blackwall-backend.onrender.com ([/docs](https://blackwall-backend.onrender.com/docs)) |
 | AI агент | https://blackwall-agent.onrender.com ([/health](https://blackwall-agent.onrender.com/health): Gemini `gemini-3.5-flash-lite`) |
-| Dashboard | Локалаар: `cd dashboard && npm install && npm run dev` → http://localhost:3000 (онлайн backend-тэй шууд холбогдоно) |
+| Dashboard | https://blackwall-dashboard.onrender.com (Render static site, унтдаггүй). Локалаар: `cd dashboard && npm install && npm run dev` → http://localhost:3000 |
 
-Render-ийн үнэгүй сервер 15 минут хандалтгүй бол унтдаг тул эхний хүсэлт ~1 минут удна.
+Render-ийн үнэгүй backend/агент 15 минут хандалтгүй бол унтдаг тул эхний хүсэлт ~1 минут удна.
 
 ---
 
@@ -84,8 +84,8 @@ Alert болон дүгнэлтийн JSON схем нь [`agent/schemas.py`](ag
 | Өгөгдлийн сан, cache, realtime | Supabase (PostgreSQL) |
 | LLM | Gemini 3.5 Flash-Lite эсвэл Groq (OpenAI-compatible API, temperature 0), Ollama `qwen2.5:7b` (локал), Claude (Anthropic API). `.env`-ийн `AGENT_PROVIDER`-оор сонгоно |
 | Threat intel | AbuseIPDB, VirusTotal (үнэгүй хувилбар, Supabase-д cache-лэнэ) |
-| Dashboard | Next.js |
-| Deploy | Render (backend), Vercel (dashboard) |
+| Dashboard | Next.js (static export) |
+| Deploy | Render: backend, агент (web service), dashboard (static site) |
 
 ---
 
