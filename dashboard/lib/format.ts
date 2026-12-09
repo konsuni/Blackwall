@@ -50,6 +50,10 @@ export const reasons = (d?: Detail): string[] => {
   if (Array.isArray(r)) return r.map(String);
   return typeof r === "string" && r ? [r] : [];
 };
+export const liveActions = (d?: Detail) => {
+  const vid = num(d, "id");
+  return (d?.actions ?? []).filter((a) => vid === null || a.verdict_id == null || a.verdict_id === vid || a.status !== "pending");
+};
 export const pct = (x: number | null) => (x === null ? "—" : (x * 100).toFixed(0) + "%");
 
 export const fmtTime = (ts: string) => {

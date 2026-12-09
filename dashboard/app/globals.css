@@ -357,6 +357,9 @@ a:hover { text-decoration-color: var(--red); }
 .judge.v-false_positive .judge-v, .judge.v-none .judge-v { color: var(--bone); }
 .judge.v-true_positive .judge-v { text-shadow: 0 0 24px rgba(255, 30, 60, 0.6); }
 .summary { margin: 0; color: var(--bone); max-width: 60ch; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
+.meta li { padding: 2px 8px; font-family: var(--mono); font-size: 0.74rem; color: var(--ash); background: rgba(0, 0, 0, 0.4); border: 1px solid var(--seam-2); border-radius: 4px; }
+.meta li.stub { color: var(--amber); border-color: rgba(255, 176, 0, 0.4); }
 .thinking-txt { color: var(--bone); }
 .thinking-txt::after { content: "..."; display: inline-block; width: 1.2em; overflow: hidden; vertical-align: bottom; animation: dots 1.2s steps(4) infinite; }
 @keyframes dots { from { width: 0; } }

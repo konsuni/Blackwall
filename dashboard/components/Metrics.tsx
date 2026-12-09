@@ -18,6 +18,7 @@ export default function Metrics({ rows, pending }: { rows: Row[]; pending: numbe
     const correct = ev.filter((r) => verdictOf(r.d) === r.a.label).length;
     const missed = ev.filter((r) => r.a.label === "true_positive" && verdictOf(r.d) === "false_positive").length;
     const durs = triaged.map((r) => num(r.d, "duration_ms")).filter((x): x is number => x !== null);
+    const toks = triaged.map((r) => (num(r.d, "input_tokens") ?? 0) + (num(r.d, "output_tokens") ?? 0)).filter((x) => x > 0);
     const dist = PRED.map((p) => ({ p, n: rows.filter((r) => (verdictOf(r.d) ?? "none") === p).length }));
     const matrix = TRUTH.map((t) => PRED.map((p) => rows.filter((r) => r.a.label === t && (verdictOf(r.d) ?? "none") === p).length));
     return {
@@ -27,6 +28,8 @@ export default function Metrics({ rows, pending }: { rows: Row[]; pending: numbe
       recall: actPos ? tp / actPos : null,
       autoClosed: triaged.length ? triaged.filter((r) => verdictOf(r.d) === "false_positive").length / triaged.length : null,
       avgSec: durs.length ? durs.reduce((s, x) => s + x, 0) / durs.length / 1000 : null,
+      avgTokens: toks.length ? toks.reduce((s, x) => s + x, 0) / toks.length : null,
+      llmCount: toks.length,
     };
   }, [rows]);
   const maxCell = Math.max(1, ...m.matrix.flat());
@@ -71,6 +74,11 @@ export default function Metrics({ rows, pending }: { rows: Row[]; pending: numbe
             <dt><span>Дундаж хугацаа</span><small className="dim">Нэг alert шинжлэхэд</small></dt>
             <dd className="stat-v">{m.avgSec === null ? "—" : <CountUp value={m.avgSec} decimals={1} suffix=" сек" />}</dd>
             <dd className="stat-why dim">{m.avgSec !== null && m.avgSec < 0.5 ? "Хэт хурдан байна: агент LLM-гүй stub горимд ажиллаж байх магадлалтай." : "Зорилт: 60 секундээс бага."}</dd>
+          </div>
+          <div className="stat">
+            <dt><span>Дундаж токен</span><small className="dim">Нэг alert шинжлэхэд</small></dt>
+            <dd className="stat-v">{m.avgTokens === null ? "—" : <CountUp value={m.avgTokens} />}</dd>
+            <dd className="stat-why dim">{m.llmCount ? `LLM-ээр шинжилсэн ${m.llmCount} alert дээр.` : "LLM-ээр шинжилсэн alert алга."}</dd>
           </div>
         </dl>
       </section>

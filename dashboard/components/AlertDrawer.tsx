@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import type { ActionT, Alert, Detail } from "../lib/types";
-import { ACT_LABEL, ACT_TYPE, VER_LABEL, ago, fmtTime, num, reasons, str, vOf } from "../lib/format";
+import { ACT_LABEL, ACT_TYPE, VER_LABEL, ago, fmtTime, liveActions, num, reasons, str, vOf } from "../lib/format";
 import { HoldButton, Kbd, Ring, Scramble, Sev } from "./ui";
 
 export default function AlertDrawer({ alert, detail, live, busy, feedbackSent, onClose, onPrev, onNext, onTriage, onDecide, onFeedback }: {
@@ -23,7 +23,10 @@ export default function AlertDrawer({ alert, detail, live, busy, feedbackSent, o
   const v = vOf(detail);
   const conf = num(detail, "confidence");
   const steps = reasons(detail);
-  const actions = detail?.actions ?? [];
+  const actions = liveActions(detail);
+  const model = str(detail, "model");
+  const tokIn = num(detail, "input_tokens"), tokOut = num(detail, "output_tokens");
+  const tools = num(detail, "tool_calls"), dur = num(detail, "duration_ms");
   const t = fmtTime(alert.timestamp);
   const triaging = busy === "triage";
 
@@ -62,7 +65,7 @@ export default function AlertDrawer({ alert, detail, live, busy, feedbackSent, o
           <div className="d-head">
             <Sev s={alert.severity} />
             <h2 className="d-title">{alert.rule_name}</h2>
-            <p className="dim d-sub">{t.day} {t.t}, {ago(alert.timestamp)}{(alert.count ?? 1) > 1 ? `, ${alert.count} удаа давтагдсан` : ""}</p>
+            <p className="dim d-sub">{[`${t.day} ${t.t}`, ago(alert.timestamp), (alert.count ?? 1) > 1 ? `${alert.count} удаа давтагдсан` : ""].filter(Boolean).join(", ")}</p>
           </div>
 
           <section className={`judge v-${v} ${triaging ? "thinking" : ""}`}>
@@ -70,6 +73,14 @@ export default function AlertDrawer({ alert, detail, live, busy, feedbackSent, o
               <p className="judge-k">AI агентын дүгнэлт</p>
               <p className="judge-v">{triaging ? <span className="thinking-txt">Шинжилж байна</span> : <Scramble key={v + alert.alert_id} text={VER_LABEL[v]} />}</p>
               {str(detail, "summary") && <p className="summary">{str(detail, "summary")}</p>}
+              {detail?.verdict && !triaging && (
+                <ul className="meta">
+                  <li className={model ? "" : "stub"}>{model || "Stub горим, LLM ашиглаагүй"}</li>
+                  {tools !== null && <li>{tools} tool дуудлага</li>}
+                  {tokIn !== null && tokOut !== null && (tokIn > 0 || tokOut > 0) && <li>{tokIn.toLocaleString()} / {tokOut.toLocaleString()} токен</li>}
+                  {dur !== null && <li>{(dur / 1000).toFixed(1)} сек</li>}
+                </ul>
+              )}
             </div>
             {conf !== null && !triaging && <Ring key={alert.alert_id} value={conf} />}
             {triaging && <div className="scanline" aria-hidden />}
