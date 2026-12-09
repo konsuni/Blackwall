@@ -6,6 +6,16 @@ Blackwall нь аюулгүй байдлын alert-ийг AI агентаар а
 
 > Агент системд шууд өөрчлөлт хийхгүй, зөвхөн санал гаргана. Демо дээр бүх хариу арга хэмжээ **dry-run** горимоор ажиллана.
 
+**Онлайн (MVP):**
+
+| Хэсэг | Хаяг |
+|---|---|
+| Backend API | https://blackwall-backend.onrender.com ([/docs](https://blackwall-backend.onrender.com/docs)) |
+| AI агент | https://blackwall-agent.onrender.com ([/health](https://blackwall-agent.onrender.com/health): Gemini `gemini-3.5-flash-lite`) |
+| Dashboard | Локалаар: `cd dashboard && npm install && npm run dev` → http://localhost:3000 (онлайн backend-тэй шууд холбогдоно) |
+
+Render-ийн үнэгүй сервер 15 минут хандалтгүй бол унтдаг тул эхний хүсэлт ~1 минут удна.
+
 ---
 
 ## 1. Асуудал ба хэрэглэгч
@@ -58,7 +68,7 @@ Blackwall нь аюулгүй байдлын alert-ийг AI агентаар а
 | [`backend/`](backend/) | Гишүүн 4 | FastAPI + Supabase: alert хадгалах, агент дуудах, зөвшөөрлийн урсгал, threat-intel cache, үнэлгээний скриптүүд | ✅ ([README](backend/README.md)) |
 | `lab/` | Гишүүн 1 | Wazuh, Sysmon, Atomic Red Team тохиргоо, халдлагын лог | 🔄 хийгдэж байна |
 | `detection/` | Гишүүн 2 | Wazuh дүрэм, alert normalizer | 🔄 хийгдэж байна |
-| `dashboard/` | Гишүүн 5 | Next.js шинжээчийн самбар, үзүүлэлтүүд | 🔄 хийгдэж байна |
+| [`dashboard/`](dashboard/) | Гишүүн 5 | Next.js шинжээчийн самбар: alert жагсаалт, AI дүгнэлт, Зөвшөөрөх/Татгалзах, feedback, үзүүлэлтүүд | ✅ MVP ([README](dashboard/README.md)) |
 
 Alert болон дүгнэлтийн JSON схем нь [`agent/schemas.py`](agent/schemas.py)-д байгаа **багийн гэрээ** юм. `backend/tests/test_schemas_match.py` хоёр хувилбар зөрвөл унана.
 
@@ -115,14 +125,20 @@ python scripts/batch_eval.py data/cases.json --runs 3 --out results/agent.json
 
 | Үзүүлэлт | Суурь (level ≥ 10) | AI агент |
 |---|---|---|
-| Accuracy | — | — |
-| Precision (true_positive) | — | — |
-| Recall (true_positive) | — | — |
-| needs_human хувь | — | — |
-| 3 давталтын тогтвортой байдал | — | — |
-| Дундаж latency / токен | — | — |
+**Урьдчилсан үр дүн: хөгжүүлэлтийн 13 зохиомол alert** (`agent/eval/cases.json`, 8 TP / 4 FP / 1 NH), Gemini `gemini-3.5-flash-lite`, temperature 0, 3 давталт:
 
-_Эцсийн тестийн багц дээр хэмжсэний дараа бөглөнө._
+| Үзүүлэлт | Суурь (level ≥ 10)* | AI агент |
+|---|---|---|
+| Accuracy | 92% | 100% (1-р давталт); 3 давталтад 37/39 = 95% |
+| Precision (true_positive) | 100% | 100% |
+| Recall (true_positive) | 100% | 100% |
+| needs_human хувь | — (ангилах боломжгүй) | 8% |
+| 3 давталтын тогтвортой байдал | — | 85% |
+| Дундаж latency / токен | — | 16.5 сек (p95 50.5, 60 секундээс удсан 0/39) / ~5,850 токен |
+
+\* Эдгээр alert-д `raw.rule.level` байхгүй тул түвшнийг severity-ээс тооцсон, иймээс baseline-ийн тоо ойролцоо. 3 давталтад буруу гарсан 2 кейс нь загварын алдаа биш: Gemini-ийн үнэгүй хувилбарын 503 (сервер ачаалалтай) алдааны улмаас 60 секундийн хязгаарт амжаагүй `needs_human` fallback. Харьцуулахад: өмнөх локал Ollama `qwen2.5:7b` нэг alert-д ~60–95 сек зарцуулдаг байсан.
+
+_Эцсийн үр дүнг лабын 60–100 шошготой alert (Гишүүн 1, 2) дээр хэмжсэний дараа бөглөнө._
 
 ---
 
@@ -159,6 +175,11 @@ cd backend
 python -m venv venv; venv\Scripts\python -m pip install -r requirements.txt
 copy .env.example .env            # SUPABASE_URL, SUPABASE_SERVICE_KEY, ABUSEIPDB_API_KEY, VIRUSTOTAL_API_KEY
 venv\Scripts\python -m uvicorn app.main:app --port 8001
+
+# Terminal 3: dashboard (:3000), Node.js 18+
+cd dashboard
+copy .env.local.example .env.local   # NEXT_PUBLIC_API_URL=http://127.0.0.1:8001 болгож локал backend руу заана
+npm install; npm run dev
 ```
 
 API-г http://127.0.0.1:8001/docs хуудаснаас туршина. Дэлгэрэнгүйг [agent/API.md](agent/API.md) болон [backend/README.md](backend/README.md)-аас үзнэ үү.
