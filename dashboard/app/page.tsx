@@ -1,19 +1,19 @@
 import Nav from "../components/landing/Nav";
 import Hero from "../components/landing/Hero";
-import Story from "../components/landing/Story";
-import { Cta, Footer, Guard } from "../components/landing/Sections";
+import { Cta, Footer, Guard, How, Proof } from "../components/landing/Sections";
 
-export default function Landing() {
+export default function Home() {
   return (
-    <div className="site">
+    <>
       <Nav />
       <main>
         <Hero />
-        <Story />
+        <How />
+        <Proof />
         <Guard />
         <Cta />
       </main>
       <Footer />
-    </div>
+    </>
   );
 }

@@ -5,32 +5,19 @@ export type V = Label | "none";
 export type DV = V | "failed";
 
 export const VER_LABEL: Record<DV, string> = {
-  true_positive: "Жинхэнэ халдлага",
-  false_positive: "Хуурамч дохио",
-  needs_human: "Хүн шалгах",
-  failed: "AI ажиллаагүй",
-  none: "Шинжлээгүй",
-};
-export const VER_SHORT: Record<DV, string> = {
   true_positive: "Халдлага",
-  false_positive: "Хуурамч",
-  needs_human: "Хүн шалгах",
-  failed: "AI ажиллаагүй",
-  none: "Шинжлээгүй",
+  false_positive: "Хуурамч дохио",
+  needs_human: "Шалгах хэрэгтэй",
+  failed: "AI шалгаж чадсангүй",
+  none: "Шалгаагүй",
 };
 export const ACT_LABEL: Record<string, string> = {
   pending: "Шийдвэр хүлээж байна",
   approved: "Зөвшөөрсөн",
   rejected: "Татгалзсан",
-  executed: "Хэрэгжсэн",
+  executed: "Хийгдсэн",
   failed: "Амжилтгүй",
 };
-export const ACT_TYPE: Record<string, string> = {
-  block_ip: "IP хаах",
-  isolate_host: "Host-ийг сүлжээнээс тусгаарлах",
-  kill_process: "Процесс зогсоох",
-};
-export const SEV_RANK: Record<string, number> = { low: 1, medium: 2, high: 3, critical: 4 };
 export const SEV_LABEL: Record<string, string> = { low: "Бага", medium: "Дунд", high: "Өндөр", critical: "Ноцтой" };
 
 type Rec = Record<string, unknown> | null | undefined;
@@ -74,22 +61,21 @@ export const aiFailure = (d?: Detail): Failure | null => {
 export const dvOf = (d?: Detail): DV => (aiFailure(d) ? "failed" : vOf(d));
 
 export const failureWhy = (f: Failure) => {
-  if (f.kind === "stub") return "Агент LLM-гүй stub горимд ажиллаж, зөвхөн severity-ээр таамагласан";
-  if (f.code === "401" || f.code === "403") return `${f.provider} API түлхүүр хүчингүй байна`;
-  if (f.code === "429") return `${f.provider} API-ийн хүсэлтийн хязгаар хэтэрсэн`;
-  if (f.code === "400" || f.code === "404") return `${f.provider} загварын нэр эсвэл хүсэлт буруу байна`;
-  if (f.code && f.code.startsWith("5")) return `${f.provider} сервер түр ачаалалтай байсан`;
-  return "AI хариу өгөхгүй удсан эсвэл холболт тасарсан";
+  if (f.kind === "stub") return "AI холбогдоогүй үед ирсэн тул зөвхөн дүрмээр ангилсан";
+  if (f.code === "401" || f.code === "403") return "AI-ийн түлхүүр хүчингүй болсон";
+  if (f.code === "429") return "AI хэт олон хүсэлт авч, түр хаагдсан";
+  if (f.code === "400" || f.code === "404") return "AI-ийн тохиргоо буруу байна";
+  if (f.code && f.code.startsWith("5")) return "AI-ийн сервер түр ачаалалтай байсан";
+  return "AI хугацаандаа хариу өгсөнгүй";
 };
 
+// For whoever runs the servers, so it names the exact setting.
 export const failureFix = (f: Failure) => {
-  if (f.kind === "stub")
-    return "Render дээр blackwall-agent үйлчилгээний Environment хэсэгт GEMINI_API_KEY-г зөв тохируулаад alert-уудаа дахин шинжлүүлнэ үү.";
-  if (f.code === "401" || f.code === "403")
-    return `Render дээр blackwall-agent үйлчилгээний Environment хэсэгт ${f.provider.toUpperCase()}_API_KEY-г шинэчлээд alert-уудаа дахин шинжлүүлнэ үү.`;
-  if (f.code === "429") return "Хэдэн минут хүлээгээд дахин шинжлүүлнэ үү.";
+  if (f.kind === "stub" || f.code === "401" || f.code === "403")
+    return `Render дээр blackwall-agent-ийн Environment хэсэгт ${f.kind === "stub" ? "GEMINI" : f.provider.toUpperCase()}_API_KEY-г шинэчлээд дахин шалгуулна уу.`;
+  if (f.code === "429") return "Хэдэн минут хүлээгээд дахин шалгуулна уу.";
   if (f.code === "400" || f.code === "404") return "Агентын тохиргоонд загварын нэрийг шалгана уу.";
-  return "Alert-ыг нээгээд дахин шинжлүүлнэ үү.";
+  return "Хэсэг хүлээгээд дахин шалгуулна уу.";
 };
 
 // Re-triage leaves the old verdict's pending actions behind. Show only the latest verdict's
