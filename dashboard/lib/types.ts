@@ -42,3 +42,5 @@ export interface Detail {
   verdict: Verdict | null;
   actions: ActionT[];
 }
+
+export type Row = { a: Alert; d?: Detail };

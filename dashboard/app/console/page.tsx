@@ -1,19 +1,18 @@
 "use client";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as api from "../../lib/api";
-import type { ActionT } from "../../lib/types";
+import type { ActionT, Row } from "../../lib/types";
 import { useFeed, errMsg, type Mode } from "../../lib/useFeed";
-import {
-  ACT_TYPE, SEV_LABEL, VER_LABEL, aiFailure, ago, currentActions, dvOf, failureFix, failureWhy, fmtTime, initials, vOf, type DV, type Failure,
-} from "../../lib/format";
-import { Wall, type Row } from "../../components/AlertWall";
+import { VER_LABEL, aiFailure, ago, currentActions, dvOf, failureFix, failureWhy, initials, vOf, type Failure } from "../../lib/format";
+import { actPlain } from "../../lib/plain";
 import AlertDrawer from "../../components/AlertDrawer";
-import ActionsInbox from "../../components/ActionsInbox";
-import Metrics from "../../components/Metrics";
-import { Brand, CountUp, Kbd, Sev, Toasts, Verdict, type Toast } from "../../components/ui";
+import DecisionCard from "../../components/DecisionCard";
+import History, { EventList } from "../../components/History";
+import Results from "../../components/Results";
+import { Brand, Confirm, CountUp, Icon, Toasts, type Toast } from "../../components/ui";
 
-type Tab = "alerts" | "actions" | "metrics";
-const FILTERS: ("all" | DV)[] = ["all", "needs_human", "true_positive", "false_positive", "failed", "none"];
+type Tab = "home" | "history" | "results";
+const TABS: [Tab, string][] = [["home", "Хяналт"], ["history", "Түүх"], ["results", "Үр дүн"]];
 
 function causesOf(failures: Failure[]) {
   const by = new Map<string, { f: Failure; n: number }>();
@@ -25,34 +24,34 @@ function causesOf(failures: Failure[]) {
   return [...by.values()].sort((a, b) => b.n - a.n);
 }
 
+const isDecision = (r: Row) => {
+  const v = dvOf(r.d);
+  return v === "needs_human" || (v === "true_positive" && currentActions(r.d).some((x) => x.status === "pending"));
+};
+
 export default function Console() {
   const [mode, setMode] = useState<Mode | null>(null);
-  const feed = useFeed(mode);
-  const { alerts, details, phase, err, updatedAt, stale, waitSec, loadingIds, refreshing, load, put } = feed;
+  const { alerts, details, phase, err, updatedAt, stale, waitSec, loadingIds, refreshing, load, put } = useFeed(mode);
 
   const [now, setNow] = useState(() => Date.now());
-  const [tab, setTab] = useState<Tab>("alerts");
-  const [sev, setSev] = useState("all");
-  const [ver, setVer] = useState<"all" | DV>("all");
-  const [q, setQ] = useState("");
+  const [tab, setTab] = useState<Tab>("home");
   const [selId, setSelId] = useState<string | null>(null);
-  const [cursor, setCursor] = useState(-1);
   const [analyst, setAnalyst] = useState("analyst");
   const [busy, setBusy] = useState("");
   const [fbSent, setFbSent] = useState<Record<string, string>>({});
   const [toasts, setToasts] = useState<Toast[]>([]);
-  const [newIds, setNewIds] = useState<Set<string>>(new Set());
   const [bulk, setBulk] = useState<{ done: number; total: number } | null>(null);
+  const [asking, setAsking] = useState<ActionT | null>(null);
+  const [allCards, setAllCards] = useState(false);
   const seen = useRef<Set<string> | null>(null);
   const wanted = useRef<string | null>(null);
-  const search = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
     setMode(p.has("demo") ? "demo" : "live");
     wanted.current = p.get("alert");
     const t = p.get("tab");
-    if (t === "actions" || t === "metrics") setTab(t);
+    if (t === "history" || t === "results") setTab(t);
     try { const a = localStorage.getItem("analyst"); if (a) setAnalyst(a); } catch { /* private mode */ }
   }, []);
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 15000); return () => clearInterval(t); }, []);
@@ -69,10 +68,7 @@ export default function Console() {
     if (seen.current === null) { seen.current = new Set(ids); return; }
     const fresh = ids.filter((id) => !seen.current!.has(id));
     ids.forEach((id) => seen.current!.add(id));
-    if (!fresh.length) return;
-    setNewIds(new Set(fresh));
-    setTimeout(() => setNewIds(new Set()), 4000);
-    toast(fresh.length === 1 ? "Шинэ alert ирлээ" : `${fresh.length} шинэ alert ирлээ`, "warn");
+    if (fresh.length) toast(fresh.length === 1 ? "Шинэ үйл явдал ирлээ" : `${fresh.length} шинэ үйл явдал ирлээ`, "warn");
   }, [alerts, phase, toast]);
 
   useEffect(() => {
@@ -83,63 +79,58 @@ export default function Console() {
   }, [phase, alerts]);
 
   const rows: Row[] = useMemo(() => alerts.map((a) => ({ a, d: details[a.alert_id] })), [alerts, details]);
-  const byTime = useMemo(() => [...rows].sort((x, y) => (x.a.timestamp < y.a.timestamp ? -1 : 1)), [rows]);
-  const newestFirst = useMemo(() => [...byTime].reverse(), [byTime]);
-  const count = useCallback((v: DV) => rows.filter((r) => dvOf(r.d) === v).length, [rows]);
+  const newestFirst = useMemo(() => [...rows].sort((x, y) => (x.a.timestamp < y.a.timestamp ? 1 : -1)), [rows]);
+  const decisions = useMemo(() => newestFirst.filter(isDecision), [newestFirst]);
   const failures = useMemo(() => rows.map((r) => aiFailure(r.d)).filter((f): f is Failure => !!f), [rows]);
   const causes = useMemo(() => causesOf(failures), [failures]);
-  const loadingVerdicts = rows.filter((r) => !r.d && loadingIds.has(r.a.alert_id)).length;
-  const needle = q.trim().toLowerCase();
-  const matches = useCallback((r: Row) =>
-    (sev === "all" || r.a.severity === sev) &&
-    (ver === "all" || dvOf(r.d) === ver) &&
-    (!needle || [r.a.rule_name, r.a.host?.name, r.a.host?.ip, r.a.user, r.a.mitre_technique, r.a.process?.name]
-      .some((x) => x?.toLowerCase().includes(needle))), [sev, ver, needle]);
-  const filtered = useMemo(() => newestFirst.filter(matches), [newestFirst, matches]);
-  const pending = useMemo(() => rows.reduce((s, r) => s + currentActions(r.d).filter((x) => x.status === "pending").length, 0), [rows]);
-  const tp = count("true_positive"), fp = count("false_positive"), human = count("needs_human") + count("failed");
+  const count = (v: string) => rows.filter((r) => dvOf(r.d) === v).length;
+  const tp = count("true_positive"), fp = count("false_positive");
+  // "0 attacks" would be a claim; only show counts once the AI has judged something.
+  const judged = tp + fp + count("needs_human");
+  const loadingAll = rows.length > 0 && rows.every((r) => !r.d) && loadingIds.size > 0;
 
-  const sel = selId ? details[selId] : undefined;
   const selAlert = selId ? alerts.find((a) => a.alert_id === selId) : undefined;
-  const selIdx = selId ? filtered.findIndex((r) => r.a.alert_id === selId) : -1;
 
   const open = useCallback((id: string) => {
     setSelId(id);
     if (mode === "live") api.getAlert(id).then(put).catch(() => { /* keep what we have */ });
   }, [mode, put]);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const typing = ["INPUT", "SELECT", "TEXTAREA"].includes((e.target as HTMLElement)?.tagName);
-      if (e.key === "/" && !typing) { e.preventDefault(); setTab("alerts"); setTimeout(() => search.current?.focus()); return; }
-      if (typing || selId || tab !== "alerts") return;
-      if (e.key === "j") setCursor((c) => Math.min(filtered.length - 1, c + 1));
-      if (e.key === "k") setCursor((c) => Math.max(0, c - 1));
-      if (e.key === "Enter" && filtered[cursor]) open(filtered[cursor].a.alert_id);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [filtered, cursor, selId, tab, open]);
-
-  useEffect(() => {
-    if (cursor >= 0) document.querySelector(`[data-row="${cursor}"]`)?.scrollIntoView({ block: "nearest" });
-  }, [cursor]);
-
   async function decide(a: ActionT, kind: "approve" | "reject") {
+    const d = details[a.alert_id];
+    if (mode === "demo" && d) {
+      put({ ...d, actions: d.actions.map((x) => x.id === a.id ? {
+        ...x, status: kind === "approve" ? "executed" : "rejected", decided_by: who(), decided_at: new Date().toISOString(),
+        result: kind === "approve" ? "Туршилтын горим: бодитоор хийгдээгүй" : null,
+      } : x) });
+      return;
+    }
+    await (kind === "approve" ? api.approve : api.reject)(a.id, who());
+  }
+
+  async function approve(a: ActionT) {
     setBusy(`act${a.id}`);
-    const what = `${ACT_TYPE[a.type] ?? a.type}, ${a.target}`;
     try {
-      const d = details[a.alert_id];
-      if (mode === "demo" && d) {
-        put({ ...d, actions: d.actions.map((x) => x.id === a.id ? {
-          ...x, status: kind === "approve" ? "executed" : "rejected", decided_by: who(), decided_at: new Date().toISOString(),
-          result: kind === "approve" ? "DRY RUN: туршилтын горим, бодитоор хэрэгжээгүй" : null,
-        } : x) });
-      } else {
-        await (kind === "approve" ? api.approve : api.reject)(a.id, who());
-        put(await api.getAlert(a.alert_id));
+      await decide(a, "approve");
+      if (mode === "live") put(await api.getAlert(a.alert_id));
+      toast(`${actPlain(a.type).done}: ${a.target}`);
+      setAsking(null);
+    } catch (e) { toast(errMsg(e), "err"); } finally { setBusy(""); }
+  }
+
+  async function rejectAll(alertId: string) {
+    const pend = currentActions(details[alertId]).filter((x) => x.status === "pending");
+    if (!pend.length) return;
+    setBusy(`rej${alertId}`);
+    try {
+      for (const a of pend) await decide(a, "reject");
+      if (mode === "live") put(await api.getAlert(alertId));
+      else {
+        const d = details[alertId];
+        if (d) put({ ...d, actions: d.actions.map((x) => pend.some((p) => p.id === x.id)
+          ? { ...x, status: "rejected" as const, decided_by: who(), decided_at: new Date().toISOString() } : x) });
       }
-      toast(kind === "approve" ? `Зөвшөөрлөө: ${what}` : `Татгалзлаа: ${what}`, kind === "approve" ? "ok" : "warn");
+      toast("Татгалзлаа. Юу ч хийгдээгүй.", "warn");
     } catch (e) { toast(errMsg(e), "err"); } finally { setBusy(""); }
   }
 
@@ -147,8 +138,18 @@ export default function Console() {
     setBusy("fb");
     try {
       if (mode === "live") await api.feedback(id, correct, who(), note.trim());
-      setFbSent((p) => ({ ...p, [id]: correct ? "Зөв гэж тэмдэглэлээ." : "Буруу гэж тэмдэглэлээ. Агентыг сайжруулахад ашиглана." }));
-      toast("Санал хадгалагдлаа");
+      setFbSent((p) => ({ ...p, [id]: correct ? "Баярлалаа. Зөв гэж тэмдэглэлээ." : "Баярлалаа. AI-г сайжруулахад ашиглана." }));
+    } catch (e) { toast(errMsg(e), "err"); } finally { setBusy(""); }
+  }
+
+  async function runTriage(id: string) {
+    setBusy("triage");
+    try {
+      await api.triage(id);
+      const d = await api.getAlert(id);
+      put(d);
+      const f = aiFailure(d);
+      toast(f ? `AI шалгаж чадсангүй: ${failureWhy(f)}` : `Шалгаж дууслаа: ${VER_LABEL[vOf(d)]}`, f ? "err" : vOf(d) === "true_positive" ? "warn" : "ok");
     } catch (e) { toast(errMsg(e), "err"); } finally { setBusy(""); }
   }
 
@@ -169,68 +170,52 @@ export default function Console() {
         if (!f) ok += 1;
         setBulk({ done: i + 1, total: ids.length });
       }
-      toast(ok === ids.length ? `${ok} alert амжилттай шинжлэгдлээ` : `${ok} / ${ids.length} alert шинжлэгдлээ, үлдсэн нь дахин алдаа өгсөн`, ok === ids.length ? "ok" : "err");
+      toast(ok === ids.length ? `${ok} үйл явдлыг амжилттай шалгалаа` : `${ids.length}-аас ${ok}-г шалгалаа, бусад нь дахин алдаа өгсөн`, ok === ids.length ? "ok" : "err");
     } catch (e) { toast(errMsg(e), "err"); } finally { setBulk(null); }
   }
 
-  async function runTriage(id: string) {
-    setBusy("triage");
-    try {
-      await api.triage(id);
-      const d = await api.getAlert(id);
-      put(d);
-      const f = aiFailure(d);
-      toast(f ? `AI ажиллаж чадсангүй: ${failureWhy(f)}` : `Шинжилгээ дууслаа: ${VER_LABEL[vOf(d)]}`, f ? "err" : vOf(d) === "true_positive" ? "warn" : "ok");
-    } catch (e) { toast(errMsg(e), "err"); } finally { setBusy(""); }
-  }
-
-  const tabsRef = useRef<HTMLDivElement>(null);
-  const [ink, setInk] = useState({ x: 0, w: 0 });
-  useLayoutEffect(() => {
-    const el = tabsRef.current?.querySelector<HTMLElement>(".tab.on");
-    if (el) setInk({ x: el.offsetLeft, w: el.offsetWidth });
-  }, [tab, human, pending, mode]);
-
-  const goTab = (t: Tab) => { setTab(t); setSelId(null); };
+  const goTab = (t: Tab) => { setTab(t); setSelId(null); window.scrollTo({ top: 0 }); };
   const ready = phase === "ready";
   const fixFor = causes.find((c) => c.f.kind === "error")?.f ?? causes[0]?.f;
+  const cards = allCards ? decisions : decisions.slice(0, 3);
 
-  const headline = loadingVerdicts > 0 && rows.every((r) => !r.d || loadingIds.has(r.a.alert_id))
-    ? <>Alert-уудын дүгнэлтийг уншиж байна</>
-    : human > 0
-    ? <><CountUp value={human} /> alert таны шийдвэрийг хүлээж байна</>
-    : pending > 0 ? <><CountUp value={pending} /> арга хэмжээ таны зөвшөөрлийг хүлээж байна</>
-    : <>Шийдэх alert алга</>;
+  let head: React.ReactNode, sub: string;
+  if (!rows.length) { head = "Одоогоор үйл явдал алга"; sub = "Шинэ аюул гарвал энд шууд гарч ирнэ."; }
+  else if (loadingAll) { head = "Үйл явдлуудыг уншиж байна…"; sub = `${rows.length} үйл явдлын AI дүгнэлтийг ачаалж байна.`; }
+  else if (decisions.length) { head = <><CountUp value={decisions.length} /> зүйл таны шийдвэрийг хүлээж байна</>; sub = fp ? `AI ${fp} хуурамч дохиог өөрөө хаасан.` : "Бусдыг нь AI шалгаж дууссан."; }
+  else if (failures.length) { head = "AI түр ажиллахгүй байна"; sub = `${failures.length} үйл явдлыг шалгаж чадсангүй. Доорх зааврыг харна уу.`; }
+  else { head = "Бүх зүйл хэвийн байна"; sub = fp ? `AI ${fp} хуурамч дохиог өөрөө хаасан. Шинэ аюул гарвал энд шууд гарч ирнэ.` : "Шинэ аюул гарвал энд шууд гарч ирнэ."; }
+
+  const statusText = mode === "demo" ? "Жишээ өгөгдөл" : err && ready ? "Холболт тасарсан" : ready && !stale ? "Холбогдсон" : phase === "waking" ? "Сервер асаж байна" : "Холбогдож байна";
+  const statusTone = mode === "demo" ? "demo" : err ? "down" : ready && !stale ? "live" : "wait";
 
   return (
     <div className="console">
       <header className="topbar">
         <div className="topbar-in">
           <Brand />
-          <nav className="tabs" ref={tabsRef} aria-label="Консол">
-            <button className={`tab ${tab === "alerts" ? "on" : ""}`} onClick={() => goTab("alerts")}>
-              Alert-ууд {human > 0 && <span className="badge human">{human}</span>}
-            </button>
-            <button className={`tab ${tab === "actions" ? "on" : ""}`} onClick={() => goTab("actions")}>
-              Арга хэмжээ {pending > 0 && <span className="badge">{pending}</span>}
-            </button>
-            <button className={`tab ${tab === "metrics" ? "on" : ""}`} onClick={() => goTab("metrics")}>Үнэлгээ</button>
-            <span className="tab-ink" style={{ transform: `translateX(${ink.x}px)`, width: ink.w }} aria-hidden />
+          <nav className="tabs" aria-label="Консол">
+            {TABS.map(([k, label]) => (
+              <button key={k} className={`tab ${tab === k ? "on" : ""}`} aria-current={tab === k ? "page" : undefined} onClick={() => goTab(k)}>
+                {label}
+                {k === "home" && decisions.length > 0 && <span className="badge">{decisions.length}</span>}
+              </button>
+            ))}
           </nav>
           <div className="topbar-right">
-            <span className={`status ${mode === "demo" ? "demo" : ready && !stale && !err ? "live" : err ? "down" : "wait"}`} role="status">
+            <span className={`status ${statusTone}`} role="status">
               <span className="dot" aria-hidden />
-              <span>{mode === "demo" ? "Жишээ өгөгдөл" : err && ready ? "Холболт тасарсан" : ready && !stale ? "Шууд" : "Холбогдож байна"}</span>
+              <span>{statusText}</span>
               {mode === "live" && ready && updatedAt && <span className="dim hide-sm">{ago(new Date(updatedAt).toISOString(), now)}</span>}
             </span>
             {mode === "live" && (
-              <button className={`icon-btn ${refreshing ? "spinning" : ""}`} onClick={() => load()} disabled={refreshing} aria-label="Дахин ачаалах" title="Дахин ачаалах">
-                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3h-3" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              <button className={`icon-btn ${refreshing ? "spinning" : ""}`} onClick={() => load()} disabled={refreshing} aria-label="Шинэчлэх" title="Шинэчлэх">
+                {Icon.refresh}
               </button>
             )}
-            <label className="who-chip" title="Шийдвэр гаргаж буй шинжээчийн нэр">
+            <label className="who-chip hide-sm" title="Шийдвэр гаргаж буй хүний нэр">
               <span className="avatar">{initials(analyst)}</span>
-              <input className="who-input" value={analyst} onChange={(e) => changeAnalyst(e.target.value)} aria-label="Шинжээчийн нэр" />
+              <input className="who-input" value={analyst} onChange={(e) => changeAnalyst(e.target.value)} aria-label="Таны нэр" />
             </label>
           </div>
         </div>
@@ -238,9 +223,7 @@ export default function Console() {
 
       <main className="shell">
         {mode === "demo" && (
-          <p className="notice">
-            Жишээ өгөгдөл харуулж байна. Таны шийдвэр зөвхөн энэ хуудсанд хадгалагдана. <a href="/console/">Шууд өгөгдөл рүү шилжих</a>
-          </p>
+          <p className="notice">Жишээ өгөгдөл. Таны дарсан товч зөвхөн энэ хуудсанд хадгалагдана. <a href="/console/">Шууд өгөгдөл үзэх</a></p>
         )}
         {mode === "live" && ready && err && (
           <p className="notice err" role="alert">
@@ -248,162 +231,119 @@ export default function Console() {
             <button className="link" onClick={() => load()}>Дахин оролдох</button>
           </p>
         )}
-        {mode === "live" && ready && stale && !err && <p className="notice">Хадгалсан өгөгдлийг харуулж байна. Сервертэй холбогдож байна.</p>}
-        {ready && fixFor && (
-          <section className="ai-down" role="alert">
-            <div className="ai-down-main">
-              <h2 className="ai-down-h">{failures.length} alert-ыг AI шинжилж чадаагүй</h2>
-              <ul className="ai-down-causes">
-                {causes.map(({ f, n }) => (
-                  <li key={f.kind + f.code}>{n} alert: {failureWhy(f)}{f.code ? ` (${f.provider}, ${f.code} алдаа)` : ""}.</li>
-                ))}
-              </ul>
-              <p className="ai-down-fix">{failureFix(fixFor)}</p>
-            </div>
-            {mode === "live" && (
-              <button className="btn ghost" onClick={retriageFailed} disabled={!!bulk}>
-                {bulk ? `Шинжилж байна ${bulk.done} / ${bulk.total}` : `${failures.length} alert-ыг дахин шинжлүүлэх`}
-              </button>
-            )}
-          </section>
-        )}
 
         {!ready ? (
           phase === "error" ? (
             <section className="state">
-              <h1 className="state-h">Сервертэй холбогдож чадсангүй</h1>
-              <p>{err}</p>
-              <p className="dim">Backend ажиллаж байгаа эсэх, мөн энэ хуудасны хаяг backend-ийн CORS_ORIGINS-д орсон эсэхийг шалгана уу.</p>
+              <h1 className="c-h">Сервертэй холбогдож чадсангүй</h1>
+              <p className="c-sub">{err}</p>
               <div className="state-acts">
                 <button className="btn solid" onClick={() => load()}>Дахин оролдох</button>
-                <a className="btn ghost" href="/console/?demo=1">Жишээ өгөгдлөөр үзэх</a>
+                <a className="btn ghost" href="/console/?demo=1">Жишээ өгөгдөл үзэх</a>
               </div>
             </section>
           ) : phase === "waking" ? (
             <section className="state">
-              <h1 className="state-h">Сервер сэрж байна</h1>
-              <p>Үнэгүй сервер 15 минут ашиглагдаагүй бол унтдаг. Эхний ачаалал 1 минут хүртэл үргэлжилнэ.</p>
+              <h1 className="c-h">Сервер асаж байна</h1>
+              <p className="c-sub">Үнэгүй сервер 15 минут ашиглагдаагүй бол унтдаг. Асахад 1 минут хүртэл болно.</p>
               <div className="wake" aria-hidden><i style={{ width: `${Math.min(100, (waitSec / 60) * 100)}%` }} /></div>
               <p className="dim">{waitSec} секунд</p>
-              <div className="state-acts"><a className="btn ghost" href="/console/?demo=1">Хүлээхгүйгээр жишээ өгөгдлөөр үзэх</a></div>
+              <div className="state-acts"><a className="btn ghost" href="/console/?demo=1">Хүлээхгүйгээр жишээ үзэх</a></div>
             </section>
           ) : (
             <section className="state" aria-busy="true">
-              <div className="sk-wall">{Array.from({ length: 24 }, (_, i) => <span key={i} style={{ "--i": i } as React.CSSProperties} />)}</div>
+              <span className="sk w60 tall" /><span className="sk w40" />
+              <div className="sk-cards"><span /><span /><span /></div>
             </section>
           )
-        ) : tab === "alerts" ? (
+        ) : tab === "home" ? (
           <>
-            <section className="head">
-              <h1 className="head-h">{rows.length ? headline : "Одоогоор alert ирээгүй байна"}</h1>
-              {rows.length > 0 && (
-                <p className="head-sub">
-                  {loadingVerdicts > 0 ? <>Дүгнэлт ачаалж байна: {rows.length - loadingVerdicts} / {rows.length}.</> : fp + tp > 0 && (
-                    <>Сүүлийн {rows.length} alert-аас {fp} нь хуурамч дохио тул агент хаасан, {tp} нь жинхэнэ халдлага.</>
-                  )}
-                  {failures.length > 0 && <> {failures.length} alert-ыг AI шинжилж чадаагүй.</>}
-                  {pending > 0 && <> <button className="link" onClick={() => goTab("actions")}>{pending} арга хэмжээ зөвшөөрөл хүлээж байна.</button></>}
-                </p>
-              )}
+            <section className="c-head">
+              <h1 className="c-h">{head}</h1>
+              <p className="c-sub">{sub}</p>
             </section>
 
-            {rows.length > 0 && (
-              <section className="wall-wrap" aria-label="Alert-уудын хана, хуучнаас шинэ рүү">
-                <Wall rows={byTime} matches={matches} selId={selId} newIds={newIds} loadingIds={loadingIds} onOpen={open} />
-                <ul className="legend">
-                  <li><i className="sw v-true_positive" />Жинхэнэ халдлага</li>
-                  <li><i className="sw v-needs_human" />Хүн шалгах</li>
-                  {failures.length > 0 && <li><i className="sw v-failed" />AI ажиллаагүй</li>}
-                  <li><i className="sw v-false_positive" />Хуурамч дохио</li>
-                  <li><i className="sw v-none" />Шинжлээгүй</li>
-                </ul>
+            {fixFor && (
+              <section className="aidown" role="alert">
+                <div className="aidown-main">
+                  <h2 className="aidown-h">AI {failures.length} үйл явдлыг шалгаж чадсангүй</h2>
+                  <ul>{causes.map(({ f, n }) => <li key={f.kind + f.code}>{failureWhy(f)}{causes.length > 1 ? ` (${n})` : ""}</li>)}</ul>
+                  <p className="aidown-fix">Засах арга: {failureFix(fixFor)}</p>
+                </div>
+                {mode === "live" && (
+                  <button className="btn solid" onClick={retriageFailed} disabled={!!bulk}>
+                    {bulk ? `Шалгаж байна ${bulk.done}/${bulk.total}` : `Дахин шалгуулах (${failures.length})`}
+                  </button>
+                )}
               </section>
             )}
 
-            <section className="queue">
-              <div className="filters">
-                <div className="seg" role="group" aria-label="Дүгнэлтээр шүүх">
-                  {FILTERS.filter((k) => k !== "failed" || failures.length > 0).map((k) => (
-                    <button key={k} className={ver === k ? "on" : ""} aria-pressed={ver === k} onClick={() => { setVer(k); setCursor(-1); }}>
-                      {k !== "all" && <i className={`sw v-${k}`} />}
-                      {k === "all" ? "Бүгд" : VER_LABEL[k]}
-                      <span className="n">{k === "all" ? rows.length : count(k)}</span>
-                    </button>
+            {judged > 0 && (
+              <dl className="tiles">
+                <div className="tile"><dt>Нийт үйл явдал</dt><dd className="tile-v"><CountUp value={rows.length} /></dd></div>
+                <div className="tile t-red"><dt>Халдлага</dt><dd className="tile-v"><CountUp value={tp} /></dd></div>
+                <div className="tile t-green"><dt>AI өөрөө хаасан</dt><dd className="tile-v"><CountUp value={fp} /></dd></div>
+                <div className="tile t-amber"><dt>Таны шийдвэр</dt><dd className="tile-v"><CountUp value={decisions.length} /></dd></div>
+              </dl>
+            )}
+
+            {decisions.length > 0 && (
+              <section className="c-sec">
+                <h2 className="c-h2">Таны шийдвэр хэрэгтэй</h2>
+                <div className="cards">
+                  {cards.map((r, i) => (
+                    <DecisionCard key={r.a.alert_id} r={r} now={now} busy={busy} index={i}
+                      onAsk={setAsking} onRejectAll={() => rejectAll(r.a.alert_id)} onOpen={() => open(r.a.alert_id)} />
                   ))}
                 </div>
-                <div className="filters-r">
-                  <label className="search">
-                    <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" strokeWidth="1.6" /><path d="M11 11l3.5 3.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
-                    <input ref={search} value={q} onChange={(e) => { setQ(e.target.value); setCursor(-1); }} placeholder="Дүрэм, host, хэрэглэгч, IP" aria-label="Хайх"
-                      onKeyDown={(e) => { if (e.key === "Escape") { setQ(""); e.currentTarget.blur(); } }} />
-                    <Kbd>/</Kbd>
-                  </label>
-                  <select className="input" value={sev} onChange={(e) => setSev(e.target.value)} aria-label="Түвшингээр шүүх">
-                    <option value="all">Бүх түвшин</option>
-                    {["critical", "high", "medium", "low"].map((s) => <option key={s} value={s}>{SEV_LABEL[s]}</option>)}
-                  </select>
-                </div>
-              </div>
+                {decisions.length > 3 && (
+                  <button className="btn ghost more-btn" onClick={() => setAllCards((v) => !v)}>
+                    {allCards ? "Цөөнийг харуулах" : `Бүгдийг харах (${decisions.length})`}
+                  </button>
+                )}
+              </section>
+            )}
 
-              {filtered.length === 0 ? (
-                <div className="empty">
-                  <p>Энэ шүүлтүүрт тохирох alert алга.</p>
-                  <button className="btn ghost" onClick={() => { setVer("all"); setSev("all"); setQ(""); }}>Шүүлтүүр арилгах</button>
+            {rows.length > 0 && (
+              <section className="c-sec">
+                <div className="c-sec-head">
+                  <h2 className="c-h2">Сүүлд болсон</h2>
+                  <button className="link" onClick={() => goTab("history")}>Бүх түүх {Icon.arrow}</button>
                 </div>
-              ) : (
-                <table className="tbl">
-                  <thead><tr><th>Цаг</th><th>Alert</th><th>Түвшин</th><th className="hide-sm">ATT&amp;CK</th><th>AI дүгнэлт</th></tr></thead>
-                  <tbody>
-                    {filtered.map(({ a, d }, i) => {
-                      const t = fmtTime(a.timestamp);
-                      const v = dvOf(d);
-                      const pend = currentActions(d).some((x) => x.status === "pending");
-                      const waiting = !d && loadingIds.has(a.alert_id);
-                      return (
-                        <tr key={a.alert_id} data-row={i} tabIndex={0}
-                          className={`r-${v} ${cursor === i ? "cursor" : ""} ${selId === a.alert_id ? "open" : ""} ${newIds.has(a.alert_id) ? "fresh" : ""}`}
-                          onClick={() => { setCursor(i); open(a.alert_id); }}
-                          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(a.alert_id); } }}>
-                          <td className="t">{t.t}<small>{ago(a.timestamp, now)}</small></td>
-                          <td>
-                            <span className="rule">{a.rule_name}</span>
-                            <span className="who code">{a.user ? `${a.user}@` : ""}{a.host?.name}</span>
-                          </td>
-                          <td><Sev s={a.severity} /></td>
-                          <td className="hide-sm code dim">{a.mitre_technique ?? "—"}</td>
-                          <td>
-                            {waiting ? <span className="sk w60" aria-label="Ачаалж байна" /> : <Verdict v={v} />}
-                            {pend && <span className="pend">Арга хэмжээ хүлээж байна</span>}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              )}
-              <p className="keys dim"><Kbd>J</Kbd><Kbd>K</Kbd> мөр сонгох <Kbd>Enter</Kbd> нээх <Kbd>/</Kbd> хайх</p>
-            </section>
+                <EventList rows={newestFirst.slice(0, 6)} now={now} loadingIds={loadingIds} onOpen={open} />
+              </section>
+            )}
           </>
-        ) : tab === "actions" ? (
-          <ActionsInbox rows={newestFirst} busy={busy} now={now} onOpen={open} onDecide={decide} />
+        ) : tab === "history" ? (
+          <History rows={newestFirst} now={now} loadingIds={loadingIds} onOpen={open} />
         ) : (
-          <Metrics rows={rows} pending={pending} demo={mode === "demo"} />
+          <Results rows={rows} demo={mode === "demo"} />
         )}
       </main>
 
       {selId && selAlert && (
         <AlertDrawer
           alert={selAlert}
-          detail={sel}
+          detail={details[selId]}
           live={mode === "live"}
           busy={busy}
           feedbackSent={fbSent[selId]}
           onClose={() => setSelId(null)}
-          onPrev={selIdx > 0 ? () => { setCursor(selIdx - 1); open(filtered[selIdx - 1].a.alert_id); } : undefined}
-          onNext={selIdx >= 0 && selIdx < filtered.length - 1 ? () => { setCursor(selIdx + 1); open(filtered[selIdx + 1].a.alert_id); } : undefined}
           onTriage={() => runTriage(selId)}
-          onDecide={decide}
+          onAsk={setAsking}
+          onRejectAll={() => rejectAll(selId)}
           onFeedback={(c, n) => sendFeedback(selId, c, n)}
+        />
+      )}
+
+      {asking && (
+        <Confirm
+          title={actPlain(asking.type).ask(asking.target)}
+          body={`${actPlain(asking.type).explain(asking.target)}${mode === "demo" ? " Энэ бол жишээ тул бодитоор юу ч хийгдэхгүй." : ""}`}
+          yes={`Тийм, ${actPlain(asking.type).verb.toLowerCase()}`}
+          busy={busy === `act${asking.id}`}
+          onYes={() => approve(asking)}
+          onNo={() => setAsking(null)}
         />
       )}
 
