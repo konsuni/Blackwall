@@ -1,1 +1,1 @@
-module.exports = { output: "export" };
+module.exports = { output: "export", trailingSlash: true };

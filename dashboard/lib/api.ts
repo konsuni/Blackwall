@@ -1,11 +1,10 @@
 import type { ActionT, Alert, Detail } from "./types";
 
-// Vercel дээр NEXT_PUBLIC_API_URL тохируулаагүй бол энэ хаяг ашиглагдана.
 export const API_BASE = (
   process.env.NEXT_PUBLIC_API_URL || "https://blackwall-backend.onrender.com"
 ).replace(/\/$/, "");
 
-async function req<T>(path: string, init: RequestInit = {}, timeoutMs = 60000): Promise<T> {
+async function req<T>(path: string, init: RequestInit = {}, timeoutMs = 30000): Promise<T> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
@@ -22,9 +21,9 @@ async function req<T>(path: string, init: RequestInit = {}, timeoutMs = 60000): 
   }
 }
 
-export const listAlerts = (limit = 50) => req<Alert[]>(`/alerts?limit=${limit}`);
+// A free Render instance can take about a minute to wake up, so the first list call waits longer.
+export const listAlerts = (limit = 50) => req<Alert[]>(`/alerts?limit=${limit}`, {}, 90000);
 export const getAlert = (id: string) => req<Detail>(`/alerts/${encodeURIComponent(id)}`);
-export const listActions = () => req<ActionT[]>(`/actions`);
 export const approve = (actionId: number, analyst: string) =>
   req<ActionT>(`/actions/${actionId}/approve`, { method: "POST", body: JSON.stringify({ analyst }) });
 export const reject = (actionId: number, analyst: string) =>
@@ -34,6 +33,6 @@ export const feedback = (alertId: string, correct: boolean, analyst: string, not
     method: "POST",
     body: JSON.stringify({ correct, analyst, note: note || null }),
   });
-// Агент удаан (1-5 минут) байж болно
+// The agent can take 1-5 minutes.
 export const triage = (alertId: string) =>
   req<unknown>(`/alerts/${encodeURIComponent(alertId)}/triage`, { method: "POST" }, 300000);

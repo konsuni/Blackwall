@@ -1,17 +1,21 @@
 import type { ActionT, Detail, Label } from "./types";
 
 export type V = Label | "none";
+// What the console shows: a verdict the agent could not really make is "failed".
+export type DV = V | "failed";
 
-export const VER_LABEL: Record<V, string> = {
+export const VER_LABEL: Record<DV, string> = {
   true_positive: "Жинхэнэ халдлага",
   false_positive: "Хуурамч дохио",
   needs_human: "Хүн шалгах",
+  failed: "AI ажиллаагүй",
   none: "Шинжлээгүй",
 };
-export const VER_SHORT: Record<V, string> = {
+export const VER_SHORT: Record<DV, string> = {
   true_positive: "Халдлага",
   false_positive: "Хуурамч",
   needs_human: "Хүн шалгах",
+  failed: "AI ажиллаагүй",
   none: "Шинжлээгүй",
 };
 export const ACT_LABEL: Record<string, string> = {
@@ -50,14 +54,51 @@ export const reasons = (d?: Detail): string[] => {
   if (Array.isArray(r)) return r.map(String);
   return typeof r === "string" && r ? [r] : [];
 };
-// Дахин шинжлүүлэхэд хуучин дүгнэлтийн хүлээгдэж буй үйлдлүүд үлддэг. Хамгийн сүүлийн дүгнэлтийнх
-// болон шийдвэрлэгдсэн үйлдлүүдийг л харуулна.
+export const isSample = (d?: Detail) => (d?.verdict as Rec)?.sample === true;
+
+export type Failure = { kind: "error" | "stub"; provider: string; code: string | null; raw: string };
+
+// Two kinds of verdict are not AI judgements: a "[fallback]" verdict stored when the LLM call
+// failed, and a "[STUB]" verdict from an agent running without an LLM (severity rule only).
+export const aiFailure = (d?: Detail): Failure | null => {
+  const r = reasons(d);
+  const f = r.find((s) => s.startsWith("[fallback]"));
+  if (f) {
+    const raw = f.replace("[fallback]", "").trim();
+    return { kind: "error", provider: raw.match(/^(\S+) API/)?.[1] ?? "LLM", code: raw.match(/\((\d{3})\)/)?.[1] ?? null, raw };
+  }
+  if (str(d, "summary").startsWith("[STUB]") || r.some((s) => s.startsWith("Stub горим")))
+    return { kind: "stub", provider: "LLM", code: null, raw: [str(d, "summary"), ...r].join("\n") };
+  return null;
+};
+export const dvOf = (d?: Detail): DV => (aiFailure(d) ? "failed" : vOf(d));
+
+export const failureWhy = (f: Failure) => {
+  if (f.kind === "stub") return "Агент LLM-гүй stub горимд ажиллаж, зөвхөн severity-ээр таамагласан";
+  if (f.code === "401" || f.code === "403") return `${f.provider} API түлхүүр хүчингүй байна`;
+  if (f.code === "429") return `${f.provider} API-ийн хүсэлтийн хязгаар хэтэрсэн`;
+  if (f.code === "400" || f.code === "404") return `${f.provider} загварын нэр эсвэл хүсэлт буруу байна`;
+  if (f.code && f.code.startsWith("5")) return `${f.provider} сервер түр ачаалалтай байсан`;
+  return "AI хариу өгөхгүй удсан эсвэл холболт тасарсан";
+};
+
+export const failureFix = (f: Failure) => {
+  if (f.kind === "stub")
+    return "Render дээр blackwall-agent үйлчилгээний Environment хэсэгт GEMINI_API_KEY-г зөв тохируулаад alert-уудаа дахин шинжлүүлнэ үү.";
+  if (f.code === "401" || f.code === "403")
+    return `Render дээр blackwall-agent үйлчилгээний Environment хэсэгт ${f.provider.toUpperCase()}_API_KEY-г шинэчлээд alert-уудаа дахин шинжлүүлнэ үү.`;
+  if (f.code === "429") return "Хэдэн минут хүлээгээд дахин шинжлүүлнэ үү.";
+  if (f.code === "400" || f.code === "404") return "Агентын тохиргоонд загварын нэрийг шалгана уу.";
+  return "Alert-ыг нээгээд дахин шинжлүүлнэ үү.";
+};
+
+// Re-triage leaves the old verdict's pending actions behind. Show only the latest verdict's
+// actions plus anything already decided.
 export const currentActions = (d?: Detail): ActionT[] => {
   const vid = num(d, "id");
   return (d?.actions ?? []).filter(
     (a) => vid === null || a.verdict_id == null || a.verdict_id === vid || a.status !== "pending");
 };
-export const pct =(x: number | null) => (x === null ? "—" : (x * 100).toFixed(0) + "%");
 
 export const fmtTime = (ts: string) => {
   const d = new Date(ts);
@@ -70,8 +111,7 @@ export const fmtTime = (ts: string) => {
 
 export const ago = (ts: string, now = Date.now()) => {
   const s = Math.round((now - new Date(ts).getTime()) / 1000);
-  if (isNaN(s)) return "";
-  if (s < 0) return "";
+  if (isNaN(s) || s < 0) return "";
   if (s < 60) return "дөнгөж сая";
   if (s < 3600) return `${Math.floor(s / 60)} мин өмнө`;
   if (s < 86400) return `${Math.floor(s / 3600)} цаг өмнө`;
@@ -80,3 +120,5 @@ export const ago = (ts: string, now = Date.now()) => {
 
 export const initials = (name: string) =>
   (name.trim().split(/[\s._-]+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join("") || "?").toUpperCase();
+
+export const fmtNum = (n: number) => n.toLocaleString("en-US").replace(/,/g, " ");
